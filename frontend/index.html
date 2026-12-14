@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="เข้าสู่ระบบ DM Time เพื่อจัดการตารางการทำงานของทีม">
+    <title>Login | DM Time</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/app.js" defer></script>
+</head>
+<body>
+    <main class="login-page">
+        <section class="login-card" aria-labelledby="login-heading">
+            <header class="login-card__header">
+                <div class="brand" aria-label="DM Time">
+                    <span class="brand__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" focusable="false">
+                            <circle cx="12" cy="12" r="8.75"></circle>
+                            <path d="M12 7.75v4.65l3.1 1.8"></path>
+                        </svg>
+                    </span>
+                    <span class="brand__name">DM Time</span>
+                </div>
+
+                <h1 id="login-heading">Welcome Back</h1>
+                <p class="login-card__description">เข้าสู่ระบบเพื่อจัดการตารางการทำงานของทีม</p>
+            </header>
+
+            <form class="login-form" id="login-form" novalidate>
+                <div class="form-message" id="form-message" role="status" aria-live="polite" hidden></div>
+
+                <div class="form-group">
+                    <label class="form-label" for="username">Username</label>
+                    <input
+                        class="form-input"
+                        id="username"
+                        name="username"
+                        type="text"
+                        placeholder="Enter your username"
+                        autocomplete="username"
+                        autocapitalize="none"
+                        spellcheck="false"
+                        aria-invalid="false"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <div class="password-field">
+                        <input
+                            class="form-input form-input--password"
+                            id="password"
+                            name="password"
+                            type="password"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            aria-invalid="false"
+                            required
+                        >
+                        <button
+                            class="password-toggle"
+                            id="password-toggle"
+                            type="button"
+                            aria-label="แสดงรหัสผ่าน"
+                            aria-controls="password"
+                            aria-pressed="false"
+                        >
+                            <svg data-password-icon="show" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <path d="M2.75 12s3.25-5.25 9.25-5.25S21.25 12 21.25 12 18 17.25 12 17.25 2.75 12 2.75 12Z"></path>
+                                <circle cx="12" cy="12" r="2.5"></circle>
+                            </svg>
+                            <svg data-password-icon="hide" viewBox="0 0 24 24" aria-hidden="true" focusable="false" hidden>
+                                <path d="M3 3l18 18"></path>
+                                <path d="M10.6 6.9c.46-.1.93-.15 1.4-.15 6 0 9.25 5.25 9.25 5.25a16.1 16.1 0 0 1-2.15 2.75"></path>
+                                <path d="M6.2 6.2C3.95 7.7 2.75 12 2.75 12S6 17.25 12 17.25c1.2 0 2.28-.21 3.24-.55"></path>
+                                <path d="M9.85 9.85a3 3 0 0 0 4.3 4.3"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <button class="sign-in-button" type="submit">Sign In</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>
