@@ -72,4 +72,5 @@ loginForm.addEventListener('submit', (event) => {
     }
 
     showMessage('Login Demo สำเร็จ', 'success');
+    window.location.href = 'team-calendar.html';
 });
