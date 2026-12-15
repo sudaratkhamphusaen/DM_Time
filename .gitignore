@@ -18,3 +18,8 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
+
+# git status
+# git add .
+# git commit -m "อธิบายสิ่งที่แก้ไข"
+# git push

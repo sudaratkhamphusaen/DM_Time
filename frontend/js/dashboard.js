@@ -65,7 +65,8 @@ const calendarData = {
         ],
     }),
     [keyInRelativeMonth(0, 14)]: createCalendarEntry({
-        holiday: 'วันหยุดบริษัทประจำไตรมาส',
+        afternoon: ['กิตติ'],
+        holiday: 'วันหยุดประจำไตรมาส',
     }),
     [keyInRelativeMonth(0, 18)]: createCalendarEntry({
         afternoon: ['กิตติ', 'พิมพ์ชนก', 'ธนา'],
@@ -97,9 +98,86 @@ const calendarData = {
         continuous: ['พิมพ์ชนก'],
     }),
     [keyInRelativeMonth(1, 17)]: createCalendarEntry({
-        holiday: 'วันหยุดบริษัท',
+        holiday: 'วันหยุดปีใหม่',
     }),
 };
+
+function createPersonalScheduleEntry({
+    shift = 'morning',
+    dayOff = false,
+    leave = null,
+    holiday = null,
+    exchange = null,
+} = {}) {
+    return { shift, dayOff, leave, holiday, exchange };
+}
+
+const myScheduleData = {
+    [keyInRelativeMonth(0, 1)]: createPersonalScheduleEntry({ shift: 'morning' }),
+    [keyInRelativeMonth(0, 4)]: createPersonalScheduleEntry({ shift: 'afternoon' }),
+    [keyInRelativeMonth(0, 7)]: createPersonalScheduleEntry({ shift: 'continuous' }),
+    [keyInRelativeMonth(0, 9)]: createPersonalScheduleEntry({ shift: null, dayOff: true }),
+    [keyInRelativeMonth(0, 10)]: createPersonalScheduleEntry({
+        shift: null,
+        leave: {
+            leaveType: 'ลาป่วย',
+            paymentSource: 'welfare-leave',
+            durationLabel: 'ทั้งวัน',
+        },
+    }),
+    [keyInRelativeMonth(0, 12)]: createPersonalScheduleEntry({
+        shift: null,
+        leave: {
+            leaveType: 'ลากิจ',
+            paymentSource: 'accumulated-special-hours',
+            paymentDescription: 'ลาใช้ชั่วโมงพิเศษ',
+            durationLabel: 'ช่วงบ่าย',
+            startTime: '14:00',
+            endTime: '18:00',
+        },
+    }),
+    [keyInRelativeMonth(0, 14)]: createPersonalScheduleEntry({
+        shift: 'continuous',
+        holiday: 'วันหยุดประจำไตรมาส',
+    }),
+    [keyInRelativeMonth(0, 18)]: createPersonalScheduleEntry({
+        shift: 'morning',
+        exchange: {
+            status: 'confirmed',
+            previousShift: 'morning',
+            updatedShift: 'afternoon',
+            otherMember: 'สมาชิก A',
+            otherMemberShift: 'morning',
+            otherShiftDate: keyInRelativeMonth(0, 30),
+        },
+    }),
+    [keyInRelativeMonth(0, 20)]: createPersonalScheduleEntry({
+        shift: 'morning',
+        exchange: { status: 'pending', updatedShift: 'continuous' },
+    }),
+    [keyInRelativeMonth(0, 22)]: createPersonalScheduleEntry({
+        shift: 'morning',
+        exchange: { status: 'rejected', updatedShift: 'afternoon' },
+    }),
+    [keyInRelativeMonth(0, 26)]: createPersonalScheduleEntry({ shift: 'afternoon' }),
+    [keyInRelativeMonth(1, 5)]: createPersonalScheduleEntry({ shift: 'continuous' }),
+    [keyInRelativeMonth(-1, 24)]: createPersonalScheduleEntry({ shift: null, dayOff: true }),
+};
+
+const hoursSummary = {
+    remaining: 12,
+    earned: 20,
+    used: 8,
+};
+
+const hoursTransactions = [
+    { date: dateInRelativeMonth(0, 8), amount: 4, description: 'ทำงานเวรต่อเนื่องในวันหยุด' },
+    { date: dateInRelativeMonth(0, 2), amount: -2, description: 'ลาโดยใช้ชั่วโมงพิเศษ' },
+    { date: dateInRelativeMonth(-1, 20), amount: 8, description: 'ทำงานเวรต่อเนื่องในวันหยุด' },
+    { date: dateInRelativeMonth(-1, 11), amount: -4, description: 'ลาโดยใช้ชั่วโมงพิเศษ' },
+    { date: dateInRelativeMonth(-2, 18), amount: 8, description: 'ทำงานเวรต่อเนื่องในวันหยุด' },
+    { date: dateInRelativeMonth(-2, 6), amount: -2, description: 'ลาโดยใช้ชั่วโมงพิเศษ' },
+];
 
 const profile = {
     fullName: 'Narin Chantarat',
@@ -131,7 +209,7 @@ let notifications = [
     {
         id: 3,
         type: 'Holiday',
-        message: 'ประกาศวันหยุดบริษัทประจำไตรมาส',
+        message: 'ประกาศวันหยุดประจำไตรมาส',
         receivedAt: new Date(now - 3 * 60 * 60 * 1000),
         unread: true,
         target: { view: 'calendar', date: keyInRelativeMonth(0, 14) },
@@ -171,7 +249,7 @@ let notifications = [
     {
         id: 8,
         type: 'Holiday',
-        message: 'เพิ่มวันหยุดบริษัทในเดือนถัดไป',
+        message: 'เพิ่มวันหยุดในเดือนถัดไป',
         receivedAt: new Date(now - 7 * 24 * 60 * 60 * 1000),
         unread: false,
         target: { view: 'calendar', date: keyInRelativeMonth(1, 17) },
@@ -183,6 +261,7 @@ const elements = {
     pageTitle: document.querySelector('#page-title'),
     backToTeamCalendar: document.querySelector('#back-to-team-calendar'),
     teamCalendarView: document.querySelector('#team-calendar-view'),
+    myScheduleView: document.querySelector('#my-schedule-view'),
     notificationsView: document.querySelector('#notifications-view'),
     profileView: document.querySelector('#profile-view'),
     placeholderView: document.querySelector('#placeholder-view'),
@@ -247,10 +326,31 @@ const elements = {
     dailyDetails: document.querySelector('#daily-details'),
     dailyDetailsTitle: document.querySelector('#daily-details-title'),
     dailyDetailsContent: document.querySelector('#daily-details-content'),
+
+    personalTabs: [...document.querySelectorAll('[data-personal-tab]')],
+    myScheduleCalendarPanel: document.querySelector('#my-schedule-calendar-panel'),
+    myScheduleHoursPanel: document.querySelector('#my-schedule-hours-panel'),
+    myCalendarMonth: document.querySelector('#my-calendar-month'),
+    myCalendarDays: document.querySelector('#my-calendar-days'),
+    myPreviousMonth: document.querySelector('#my-previous-month'),
+    myNextMonth: document.querySelector('#my-next-month'),
+    myCurrentMonth: document.querySelector('#my-current-month'),
+    myMonthYearAnchor: document.querySelector('#my-month-year-anchor'),
+    myMonthYearButton: document.querySelector('#my-month-year-button'),
+    myMonthYearPicker: document.querySelector('#my-month-year-picker'),
+    myMonthPickerSelect: document.querySelector('#my-month-picker-select'),
+    myYearPickerInput: document.querySelector('#my-year-picker-input'),
+    myDailyDetails: document.querySelector('#my-daily-details'),
+    myDailyDetailsTitle: document.querySelector('#my-daily-details-title'),
+    myDailyDetailsContent: document.querySelector('#my-daily-details-content'),
+    hoursRemaining: document.querySelector('#hours-remaining'),
+    hoursUsed: document.querySelector('#hours-used'),
+    hoursHistoryList: document.querySelector('#hours-history-list'),
 };
 
 const views = {
     'team-calendar': elements.teamCalendarView,
+    'my-schedule': elements.myScheduleView,
     notifications: elements.notificationsView,
     profile: elements.profileView,
     placeholder: elements.placeholderView,
@@ -258,6 +358,7 @@ const views = {
 
 const viewTitles = {
     'team-calendar': 'Team Calendar',
+    'my-schedule': 'My Schedule',
     notifications: 'Notifications',
     profile: 'My Profile',
     placeholder: 'Coming Soon',
@@ -283,10 +384,30 @@ const notificationDateFormatter = new Intl.DateTimeFormat('th-TH-u-ca-gregory', 
     minute: '2-digit',
 });
 
+const shortDateFormatter = new Intl.DateTimeFormat('th-TH-u-ca-gregory', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+});
+
+const hoursMonthFormatter = new Intl.DateTimeFormat('th-TH-u-ca-gregory', {
+    month: 'long',
+    year: 'numeric',
+});
+
+const hoursDateFormatter = new Intl.DateTimeFormat('th-TH-u-ca-gregory', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+});
+
 let activeView = 'team-calendar';
 let activeNotificationTab = 'all';
+let activePersonalTab = 'calendar';
 let displayedMonth = startOfMonth(today);
 let selectedDateKey = null;
+let myDisplayedMonth = startOfMonth(today);
+let mySelectedDateKey = null;
 let activeMainMenu = 'team-calendar';
 const permanentNavigationMedia = window.matchMedia('(min-width: 48rem)');
 
@@ -299,14 +420,22 @@ function setView(viewName, { focusTitle = true, title = null } = {}) {
     });
 
     elements.pageTitle.textContent = title || viewTitles[viewName];
-    elements.backToTeamCalendar.hidden = viewName === 'team-calendar';
+    elements.backToTeamCalendar.hidden = viewName === 'team-calendar' || viewName === 'my-schedule';
     closeNotificationPanel();
     closeProfileMenu();
     closeMonthYearPicker();
+    closeMyMonthYearPicker();
     closeNavigationDrawer();
 
     if (viewName === 'team-calendar') {
         setActiveMainMenu('team-calendar');
+    }
+
+    if (viewName === 'my-schedule') {
+        setActiveMainMenu('my-schedule');
+        renderMyScheduleCalendar();
+        renderMyScheduleDailyDetails();
+        renderHours();
     }
 
     if (viewName === 'notifications') {
@@ -339,16 +468,36 @@ function closeMonthYearPicker() {
     elements.monthYearButton.setAttribute('aria-expanded', 'false');
 }
 
+function closeMyMonthYearPicker() {
+    elements.myMonthYearPicker.hidden = true;
+    elements.myMonthYearButton.setAttribute('aria-expanded', 'false');
+}
+
 function toggleMonthYearPicker() {
     const shouldOpen = elements.monthYearPicker.hidden;
     closeNotificationPanel();
     closeProfileMenu();
+    closeMyMonthYearPicker();
     closeNavigationDrawer();
     elements.monthYearPicker.hidden = !shouldOpen;
     elements.monthYearButton.setAttribute('aria-expanded', String(shouldOpen));
 
     if (shouldOpen) {
         elements.monthPickerSelect.focus();
+    }
+}
+
+function toggleMyMonthYearPicker() {
+    const shouldOpen = elements.myMonthYearPicker.hidden;
+    closeNotificationPanel();
+    closeProfileMenu();
+    closeMonthYearPicker();
+    closeNavigationDrawer();
+    elements.myMonthYearPicker.hidden = !shouldOpen;
+    elements.myMonthYearButton.setAttribute('aria-expanded', String(shouldOpen));
+
+    if (shouldOpen) {
+        elements.myMonthPickerSelect.focus();
     }
 }
 
@@ -375,6 +524,7 @@ function openNavigationDrawer() {
     closeNotificationPanel();
     closeProfileMenu();
     closeMonthYearPicker();
+    closeMyMonthYearPicker();
     elements.navigationScrim.hidden = false;
     elements.navigationDrawer.hidden = false;
     elements.navigationDrawer.setAttribute('aria-hidden', 'false');
@@ -428,6 +578,11 @@ function openMainMenuItem(item) {
         return;
     }
 
+    if (menuName === 'my-schedule') {
+        setView('my-schedule');
+        return;
+    }
+
     elements.placeholderTitle.textContent = label;
     setView('placeholder', { title: label });
 }
@@ -440,6 +595,7 @@ function toggleNotificationPanel() {
     const shouldOpen = elements.notificationPanel.hidden;
     closeProfileMenu();
     closeMonthYearPicker();
+    closeMyMonthYearPicker();
     closeNavigationDrawer();
     elements.notificationPanel.hidden = !shouldOpen;
     elements.notificationButton.setAttribute('aria-expanded', String(shouldOpen));
@@ -453,6 +609,7 @@ function toggleProfileMenu() {
     const shouldOpen = elements.profileMenu.hidden;
     closeNotificationPanel();
     closeMonthYearPicker();
+    closeMyMonthYearPicker();
     closeNavigationDrawer();
     elements.profileMenu.hidden = !shouldOpen;
     elements.profileButton.setAttribute('aria-expanded', String(shouldOpen));
@@ -658,6 +815,43 @@ function createShiftEmoji(type) {
     return emoji;
 }
 
+function createSvgElement(tagName, attributes = {}) {
+    const element = document.createElementNS('http://www.w3.org/2000/svg', tagName);
+    Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
+    return element;
+}
+
+function createScheduleIcon(type) {
+    const icon = createSvgElement('svg', {
+        class: `schedule-icon schedule-icon--${type}`,
+        viewBox: '0 0 24 24',
+        'aria-hidden': 'true',
+        focusable: 'false',
+    });
+
+    if (type === 'leave') {
+        icon.append(
+            createSvgElement('rect', { x: '3', y: '4', width: '18', height: '17', rx: '2' }),
+            createSvgElement('path', { d: 'M8 2v4M16 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01' }),
+        );
+        return icon;
+    }
+
+    if (type === 'holiday') {
+        icon.append(
+            createSvgElement('rect', { x: '3', y: '4', width: '18', height: '17', rx: '2' }),
+            createSvgElement('path', { d: 'M8 2v4M16 2v4M3 10h18' }),
+            createSvgElement('path', { d: 'M12 18s-3-1.8-3-4a1.8 1.8 0 0 1 3-1.3 1.8 1.8 0 0 1 3 1.3c0 2.2-3 4-3 4Z' }),
+        );
+        return icon;
+    }
+
+    icon.append(
+        createSvgElement('path', { d: 'm17 1 4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3' }),
+    );
+    return icon;
+}
+
 function createAssignment(name, type) {
     const assignment = document.createElement('span');
     assignment.className = 'calendar-assignment';
@@ -705,8 +899,13 @@ function createCalendarDay(date) {
     if (entry.holiday) {
         const holiday = document.createElement('span');
         holiday.className = 'calendar-day__holiday';
-        holiday.textContent = entry.holiday;
         holiday.title = entry.holiday;
+
+        const holidayName = document.createElement('span');
+        holidayName.className = 'calendar-day__holiday-name';
+        holidayName.textContent = entry.holiday;
+
+        holiday.append(createScheduleIcon('holiday'), holidayName);
         button.append(holiday);
     }
 
@@ -801,8 +1000,10 @@ function createDetailSection(title, items, modifier = '', shiftType = null) {
     const headingText = document.createElement('span');
     headingText.textContent = title;
 
-    if (shiftType) {
+    if (shiftType === 'afternoon' || shiftType === 'continuous') {
         heading.append(createShiftEmoji(shiftType));
+    } else if (shiftType) {
+        heading.append(createScheduleIcon(shiftType));
     }
 
     heading.append(headingText);
@@ -864,7 +1065,7 @@ function renderDailyDetails() {
     }
 
     if (entry.holiday) {
-        fragment.append(createDetailSection('วันหยุดบริษัท', [entry.holiday], 'holiday'));
+        fragment.append(createDetailSection('Holiday', [entry.holiday], 'holiday', 'holiday'));
         sectionCount += 1;
     }
 
@@ -914,6 +1115,328 @@ function updateCalendarFromMonthYearPicker() {
     selectedDateKey = null;
     renderCalendar();
     renderDailyDetails();
+}
+
+/* My Schedule behavior */
+const personalShiftDetails = {
+    morning: { label: 'เวรเช้า', time: '09:00–18:00' },
+    afternoon: { label: 'เวรบ่าย', time: '14:00–22:00' },
+    continuous: { label: 'เวรต่อเนื่อง', time: '09:00–22:00' },
+};
+
+function getEffectivePersonalShift(entry) {
+    if (entry.exchange?.status === 'confirmed') {
+        return entry.exchange.updatedShift;
+    }
+    return entry.shift;
+}
+
+function isMyCurrentDisplayedMonth() {
+    return myDisplayedMonth.getFullYear() === today.getFullYear()
+        && myDisplayedMonth.getMonth() === today.getMonth();
+}
+
+function buildMyScheduleAriaLabel(date, entry) {
+    const details = [];
+    const shift = getEffectivePersonalShift(entry);
+
+    if (shift === 'afternoon' || shift === 'continuous') {
+        details.push(personalShiftDetails[shift].label);
+    }
+    if (entry.dayOff) details.push('Day Off');
+    if (entry.leave) details.push(entry.leave.leaveType);
+    if (entry.holiday) details.push(entry.holiday);
+    if (entry.exchange?.status === 'confirmed') details.push('แลกเวรยืนยันแล้ว');
+
+    return `${fullDateFormatter.format(date)}${details.length ? `, ${details.join(', ')}` : ''}`;
+}
+
+function createMyScheduleDay(date) {
+    const key = toDateKey(date);
+    const entry = myScheduleData[key] || createPersonalScheduleEntry();
+    const effectiveShift = getEffectivePersonalShift(entry);
+    const button = document.createElement('button');
+    button.className = 'calendar-day personal-calendar-day';
+    button.type = 'button';
+    button.dataset.date = key;
+    button.setAttribute('aria-label', buildMyScheduleAriaLabel(date, entry));
+    button.setAttribute('aria-pressed', String(key === mySelectedDateKey));
+
+    if (key === toDateKey(today)) button.classList.add('is-today');
+    if (key === mySelectedDateKey) button.classList.add('is-selected');
+    if (entry.holiday) button.classList.add('is-holiday');
+
+    const top = document.createElement('span');
+    top.className = 'calendar-day__top';
+    const dayNumber = document.createElement('span');
+    dayNumber.className = 'calendar-day__number';
+    dayNumber.textContent = String(date.getDate());
+    top.append(dayNumber);
+    button.append(top);
+
+    if (entry.holiday) {
+        const holiday = document.createElement('span');
+        holiday.className = 'calendar-day__holiday';
+        holiday.title = entry.holiday;
+        const holidayName = document.createElement('span');
+        holidayName.className = 'calendar-day__holiday-name';
+        holidayName.textContent = entry.holiday;
+        holiday.append(createScheduleIcon('holiday'), holidayName);
+        button.append(holiday);
+    }
+
+    const indicators = document.createElement('span');
+    indicators.className = 'personal-day__indicators';
+
+    if (entry.dayOff) {
+        const off = document.createElement('span');
+        off.className = 'schedule-short-label';
+        off.textContent = 'OFF';
+        indicators.append(off);
+    }
+
+    if (entry.leave) {
+        indicators.append(createScheduleIcon('leave'));
+    }
+
+    if (entry.exchange?.status === 'confirmed') {
+        indicators.append(createScheduleIcon('exchange'));
+        if (effectiveShift === 'afternoon' || effectiveShift === 'continuous') {
+            indicators.append(createShiftEmoji(effectiveShift));
+        }
+    } else if (effectiveShift === 'afternoon' || effectiveShift === 'continuous') {
+        indicators.append(createShiftEmoji(effectiveShift));
+    }
+
+    if (indicators.childElementCount > 0) button.append(indicators);
+    return button;
+}
+
+function renderMyScheduleCalendar() {
+    const year = myDisplayedMonth.getFullYear();
+    const month = myDisplayedMonth.getMonth();
+    const firstWeekday = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const totalCells = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+    const fragment = document.createDocumentFragment();
+
+    elements.myCalendarMonth.textContent = monthFormatter.format(myDisplayedMonth);
+    elements.myCurrentMonth.hidden = isMyCurrentDisplayedMonth();
+    elements.myMonthPickerSelect.value = String(month);
+    elements.myYearPickerInput.value = String(year);
+    elements.myYearPickerInput.setAttribute('aria-invalid', 'false');
+
+    for (let index = 0; index < totalCells; index += 1) {
+        const day = index - firstWeekday + 1;
+        if (day < 1 || day > daysInMonth) {
+            const empty = document.createElement('div');
+            empty.className = 'calendar-day--empty';
+            empty.setAttribute('aria-hidden', 'true');
+            fragment.append(empty);
+        } else {
+            fragment.append(createMyScheduleDay(new Date(year, month, day)));
+        }
+    }
+    elements.myCalendarDays.replaceChildren(fragment);
+}
+
+function createPersonalDetailItem(type, title, lines = []) {
+    const item = document.createElement('article');
+    item.className = `personal-detail-item personal-detail-item--${type}`;
+    const heading = document.createElement('h4');
+
+    if (type === 'afternoon' || type === 'continuous') {
+        heading.append(createShiftEmoji(type));
+    } else if (type === 'leave' || type === 'holiday' || type === 'exchange') {
+        heading.append(createScheduleIcon(type));
+    }
+
+    const headingText = document.createElement('span');
+    headingText.textContent = title;
+    heading.append(headingText);
+    item.append(heading);
+
+    lines.forEach((line, index) => {
+        const paragraph = document.createElement('p');
+        paragraph.className = index === 0 ? 'personal-detail-item__primary' : 'personal-detail-item__secondary';
+        paragraph.textContent = line;
+        item.append(paragraph);
+    });
+    return item;
+}
+
+function getPersonalLeaveDescription(leave) {
+    return leave.paymentSource === 'accumulated-special-hours'
+        ? leave.paymentDescription
+        : leave.leaveType;
+}
+
+function getPersonalLeaveDuration(leave) {
+    if (leave.startTime && leave.endTime) {
+        return `${leave.durationLabel} · ${leave.startTime}–${leave.endTime}`;
+    }
+    return leave.durationLabel;
+}
+
+function renderMyScheduleDailyDetails() {
+    if (!mySelectedDateKey) {
+        const prompt = document.createElement('p');
+        prompt.className = 'daily-details__empty';
+        prompt.textContent = 'เลือกวันที่เพื่อดูรายละเอียด';
+        elements.myDailyDetailsTitle.textContent = 'Daily Details';
+        elements.myDailyDetails.classList.add('is-prompt');
+        elements.myDailyDetailsContent.replaceChildren(prompt);
+        return;
+    }
+
+    const date = fromDateKey(mySelectedDateKey);
+    const entry = myScheduleData[mySelectedDateKey] || createPersonalScheduleEntry();
+    const effectiveShift = getEffectivePersonalShift(entry);
+    const fragment = document.createDocumentFragment();
+    let count = 0;
+
+    elements.myDailyDetailsTitle.textContent = fullDateFormatter.format(date);
+    elements.myDailyDetails.classList.remove('is-prompt');
+
+    if (entry.dayOff) {
+        fragment.append(createPersonalDetailItem('off', 'OFF'));
+        count += 1;
+    }
+
+    if (entry.leave) {
+        fragment.append(createPersonalDetailItem(
+            'leave',
+            getPersonalLeaveDescription(entry.leave),
+            [getPersonalLeaveDuration(entry.leave)],
+        ));
+        count += 1;
+    }
+
+    if (entry.holiday) {
+        fragment.append(createPersonalDetailItem('holiday', 'Holiday', [entry.holiday]));
+        count += 1;
+    }
+
+    if (entry.exchange?.status === 'confirmed') {
+        const updated = personalShiftDetails[entry.exchange.updatedShift];
+        const other = personalShiftDetails[entry.exchange.otherMemberShift];
+        fragment.append(createPersonalDetailItem('exchange', 'แลกเวร', [
+            `${updated.label} · ${updated.time}`,
+            `แลกเวรกับ: ${entry.exchange.otherMember} · ${other.label} · ${shortDateFormatter.format(fromDateKey(entry.exchange.otherShiftDate))}`,
+        ]));
+        count += 1;
+    } else if (effectiveShift === 'afternoon' || effectiveShift === 'continuous') {
+        const shift = personalShiftDetails[effectiveShift];
+        fragment.append(createPersonalDetailItem(effectiveShift, shift.label, [shift.time]));
+        count += 1;
+    }
+
+    if (count === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'daily-details__empty';
+        empty.textContent = 'ไม่มีข้อมูลเพิ่มเติมสำหรับวันที่เลือก';
+        fragment.append(empty);
+    }
+    elements.myDailyDetailsContent.replaceChildren(fragment);
+}
+
+function changeMyDisplayedMonth(offset) {
+    myDisplayedMonth = new Date(myDisplayedMonth.getFullYear(), myDisplayedMonth.getMonth() + offset, 1);
+    mySelectedDateKey = null;
+    renderMyScheduleCalendar();
+    renderMyScheduleDailyDetails();
+}
+
+function returnMyToCurrentMonth() {
+    myDisplayedMonth = startOfMonth(today);
+    mySelectedDateKey = null;
+    renderMyScheduleCalendar();
+    renderMyScheduleDailyDetails();
+}
+
+function updateMyCalendarFromPicker() {
+    const month = Number(elements.myMonthPickerSelect.value);
+    const year = Number(elements.myYearPickerInput.value);
+    const valid = Number.isInteger(year) && year >= 1900 && year <= 2100;
+    elements.myYearPickerInput.setAttribute('aria-invalid', String(!valid));
+    if (!valid || month < 0 || month > 11) return;
+    myDisplayedMonth = new Date(year, month, 1);
+    mySelectedDateKey = null;
+    renderMyScheduleCalendar();
+    renderMyScheduleDailyDetails();
+}
+
+function setPersonalTab(tabName) {
+    activePersonalTab = tabName;
+    const showCalendar = tabName === 'calendar';
+    elements.myScheduleCalendarPanel.hidden = !showCalendar;
+    elements.myScheduleHoursPanel.hidden = showCalendar;
+    elements.personalTabs.forEach((tab) => {
+        const active = tab.dataset.personalTab === tabName;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-selected', String(active));
+    });
+    if (showCalendar) {
+        renderMyScheduleCalendar();
+        renderMyScheduleDailyDetails();
+    } else {
+        closeMyMonthYearPicker();
+        renderHours();
+    }
+}
+
+function formatHours(value) {
+    return `${Number.isInteger(value) ? value : value.toFixed(1)} ชม.`;
+}
+
+function renderHours() {
+    elements.hoursRemaining.textContent = formatHours(hoursSummary.remaining);
+    elements.hoursUsed.textContent = formatHours(hoursSummary.used);
+
+    const sorted = [...hoursTransactions].sort((first, second) => second.date - first.date);
+    const groups = new Map();
+    sorted.forEach((transaction) => {
+        const key = `${transaction.date.getFullYear()}-${transaction.date.getMonth()}`;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(transaction);
+    });
+
+    const fragment = document.createDocumentFragment();
+    [...groups.values()].forEach((transactions, index) => {
+        const group = document.createElement('details');
+        group.className = 'hours-month-group';
+        group.open = index === 0;
+
+        const summary = document.createElement('summary');
+        const month = document.createElement('strong');
+        month.textContent = hoursMonthFormatter.format(transactions[0].date);
+        const count = document.createElement('span');
+        count.textContent = `${transactions.length} รายการ`;
+        summary.append(month, count);
+
+        const list = document.createElement('div');
+        list.className = 'hours-transaction-list';
+        transactions.forEach((transaction) => {
+            const row = document.createElement('div');
+            row.className = 'hours-transaction';
+            const content = document.createElement('div');
+            const description = document.createElement('strong');
+            description.textContent = transaction.description;
+            const date = document.createElement('time');
+            date.dateTime = transaction.date.toISOString();
+            date.textContent = hoursDateFormatter.format(transaction.date);
+            content.append(description, date);
+
+            const amount = document.createElement('span');
+            amount.className = `hours-transaction__amount ${transaction.amount > 0 ? 'is-positive' : 'is-negative'}`;
+            amount.textContent = `${transaction.amount > 0 ? '+' : ''}${formatHours(transaction.amount)}`;
+            row.append(content, amount);
+            list.append(row);
+        });
+        group.append(summary, list);
+        fragment.append(group);
+    });
+    elements.hoursHistoryList.replaceChildren(fragment);
 }
 
 /* Profile behavior */
@@ -1068,6 +1591,10 @@ elements.notificationTabs.forEach((tab) => {
     });
 });
 
+elements.personalTabs.forEach((tab) => {
+    tab.addEventListener('click', () => setPersonalTab(tab.dataset.personalTab));
+});
+
 elements.openProfile.addEventListener('click', () => setView('profile'));
 
 elements.profilePhotoUpload.addEventListener('click', () => {
@@ -1119,6 +1646,18 @@ elements.yearPickerInput.addEventListener('input', () => {
     }
 });
 
+elements.myPreviousMonth.addEventListener('click', () => changeMyDisplayedMonth(-1));
+elements.myNextMonth.addEventListener('click', () => changeMyDisplayedMonth(1));
+elements.myCurrentMonth.addEventListener('click', returnMyToCurrentMonth);
+elements.myMonthYearButton.addEventListener('click', toggleMyMonthYearPicker);
+elements.myMonthPickerSelect.addEventListener('change', updateMyCalendarFromPicker);
+elements.myYearPickerInput.addEventListener('change', updateMyCalendarFromPicker);
+elements.myYearPickerInput.addEventListener('input', () => {
+    if (/^\d{4}$/.test(elements.myYearPickerInput.value)) {
+        updateMyCalendarFromPicker();
+    }
+});
+
 elements.calendarDays.addEventListener('click', (event) => {
     const dayButton = event.target.closest('.calendar-day[data-date]');
 
@@ -1129,6 +1668,14 @@ elements.calendarDays.addEventListener('click', (event) => {
     selectedDateKey = dayButton.dataset.date;
     renderCalendar();
     renderDailyDetails();
+});
+
+elements.myCalendarDays.addEventListener('click', (event) => {
+    const dayButton = event.target.closest('.calendar-day[data-date]');
+    if (!dayButton) return;
+    mySelectedDateKey = dayButton.dataset.date;
+    renderMyScheduleCalendar();
+    renderMyScheduleDailyDetails();
 });
 
 document.addEventListener('click', (event) => {
@@ -1143,6 +1690,10 @@ document.addEventListener('click', (event) => {
     if (!elements.monthYearAnchor.contains(event.target)) {
         closeMonthYearPicker();
     }
+
+    if (!elements.myMonthYearAnchor.contains(event.target)) {
+        closeMyMonthYearPicker();
+    }
 });
 
 document.addEventListener('keydown', (event) => {
@@ -1150,6 +1701,7 @@ document.addEventListener('keydown', (event) => {
         closeNotificationPanel();
         closeProfileMenu();
         closeMonthYearPicker();
+        closeMyMonthYearPicker();
         closeNavigationDrawer({ restoreFocus: true });
     }
 });
@@ -1160,5 +1712,8 @@ configureNavigationMode();
 setActiveMainMenu('team-calendar');
 renderCalendar();
 renderDailyDetails();
+renderMyScheduleCalendar();
+renderMyScheduleDailyDetails();
+renderHours();
 renderNotifications();
 renderProfile();

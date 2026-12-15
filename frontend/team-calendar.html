@@ -157,13 +157,6 @@
                 </svg>
                 <span>Requests</span>
             </button>
-            <button class="navigation-drawer__item" type="button" data-main-menu="hours" data-menu-label="Hours">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <circle cx="12" cy="12" r="9"></circle>
-                    <path d="M12 7v5h4"></path>
-                </svg>
-                <span>Hours</span>
-            </button>
             <button class="navigation-drawer__item" type="button" data-main-menu="management" data-menu-label="Management" data-required-role="Assistant Manager" hidden>
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <circle cx="9" cy="8" r="3"></circle>
@@ -250,12 +243,18 @@
                 </div>
                 <p class="calendar-scroll-hint">Swipe horizontally to view all days</p>
 
-                <section class="calendar-legend" aria-labelledby="calendar-legend-title">
-                    <h3 id="calendar-legend-title">Legend</h3>
+                <section class="calendar-legend" aria-label="Team Calendar indicators">
                     <ul>
                         <li><span class="shift-emoji" aria-hidden="true">🌜</span>เวรบ่าย</li>
                         <li><span class="shift-emoji" aria-hidden="true">🌘</span>เวรต่อเนื่อง</li>
-                        <li><span class="calendar-marker calendar-marker--holiday" aria-hidden="true"></span>วันหยุดบริษัท</li>
+                        <li>
+                            <svg class="schedule-icon schedule-icon--holiday" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <rect x="3" y="4" width="18" height="17" rx="2"></rect>
+                                <path d="M8 2v4M16 2v4M3 10h18"></path>
+                                <path d="M12 18s-3-1.8-3-4a1.8 1.8 0 0 1 3-1.3 1.8 1.8 0 0 1 3 1.3c0 2.2-3 4-3 4Z"></path>
+                            </svg>
+                            Holiday
+                        </li>
                     </ul>
                 </section>
 
@@ -266,6 +265,107 @@
                     <div class="daily-details__content" id="daily-details-content">
                         <p class="daily-details__empty">เลือกวันที่เพื่อดูรายละเอียด</p>
                     </div>
+                </section>
+            </article>
+        </section>
+
+        <section class="view" id="my-schedule-view" aria-labelledby="page-title" hidden>
+            <article class="content-card my-schedule-card">
+                <header class="my-schedule-tabs">
+                    <div class="tabs" role="tablist" aria-label="My Schedule sections">
+                        <button class="tab is-active" id="my-schedule-tab-calendar" type="button" role="tab" aria-selected="true" aria-controls="my-schedule-calendar-panel" data-personal-tab="calendar">My Schedule</button>
+                        <button class="tab" id="my-schedule-tab-hours" type="button" role="tab" aria-selected="false" aria-controls="my-schedule-hours-panel" data-personal-tab="hours">Hours</button>
+                    </div>
+                </header>
+
+                <section class="my-schedule-panel" id="my-schedule-calendar-panel" role="tabpanel" aria-labelledby="my-schedule-tab-calendar">
+                    <header class="calendar-card__header my-schedule-calendar__header">
+                        <h2>My Schedule</h2>
+                        <div class="calendar-navigation" aria-label="My Schedule calendar navigation">
+                            <button class="navigation-button navigation-button--icon" id="my-previous-month" type="button" aria-label="Previous month" title="Previous month">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"></path></svg>
+                            </button>
+                            <div class="calendar-navigation__current" id="my-month-year-anchor">
+                                <button class="month-year-button" id="my-month-year-button" type="button" aria-label="Select month and year" aria-controls="my-month-year-picker" aria-expanded="false">
+                                    <span id="my-calendar-month" aria-live="polite"></span>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5"></path></svg>
+                                </button>
+                                <div class="month-year-picker" id="my-month-year-picker" hidden>
+                                    <div class="month-year-picker__field">
+                                        <label for="my-month-picker-select">Month</label>
+                                        <select id="my-month-picker-select">
+                                            <option value="0">January</option><option value="1">February</option><option value="2">March</option><option value="3">April</option>
+                                            <option value="4">May</option><option value="5">June</option><option value="6">July</option><option value="7">August</option>
+                                            <option value="8">September</option><option value="9">October</option><option value="10">November</option><option value="11">December</option>
+                                        </select>
+                                    </div>
+                                    <div class="month-year-picker__field">
+                                        <label for="my-year-picker-input">Year</label>
+                                        <input id="my-year-picker-input" type="number" min="1900" max="2100" step="1" inputmode="numeric">
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="navigation-button navigation-button--icon" id="my-next-month" type="button" aria-label="Next month" title="Next month">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"></path></svg>
+                            </button>
+                            <button class="secondary-button calendar-today-button" id="my-current-month" type="button" hidden>Today</button>
+                        </div>
+                    </header>
+
+                    <div class="calendar-scroll" id="my-calendar-scroll" tabindex="0" aria-label="My Schedule month view">
+                        <div class="calendar" id="my-calendar">
+                            <div class="calendar-weekdays" aria-hidden="true">
+                                <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                            </div>
+                            <div class="calendar-days" id="my-calendar-days"></div>
+                        </div>
+                    </div>
+                    <p class="calendar-scroll-hint">Swipe horizontally to view all days</p>
+
+                    <section class="calendar-legend personal-calendar-legend" aria-label="My Schedule indicators">
+                        <ul>
+                            <li><span class="shift-emoji" aria-hidden="true">🌜</span>เวรบ่าย</li>
+                            <li><span class="shift-emoji" aria-hidden="true">🌘</span>เวรต่อเนื่อง</li>
+                            <li><span class="legend-text-indicator" aria-hidden="true">OFF</span>Day Off</li>
+                            <li>
+                                <svg class="schedule-icon schedule-icon--leave" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M8 2v4M16 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path>
+                                </svg>
+                                ลา
+                            </li>
+                            <li>
+                                <svg class="schedule-icon schedule-icon--holiday" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M8 2v4M16 2v4M3 10h18"></path><path d="M12 18s-3-1.8-3-4a1.8 1.8 0 0 1 3-1.3 1.8 1.8 0 0 1 3 1.3c0 2.2-3 4-3 4Z"></path>
+                                </svg>
+                                Holiday
+                            </li>
+                            <li>
+                                <svg class="schedule-icon schedule-icon--exchange" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="m17 1 4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"></path>
+                                </svg>
+                                แลกเวร
+                            </li>
+                        </ul>
+                    </section>
+
+                    <section class="daily-details is-prompt" id="my-daily-details" aria-labelledby="my-daily-details-title" aria-live="polite">
+                        <header class="daily-details__header"><h3 id="my-daily-details-title">Daily Details</h3></header>
+                        <div class="daily-details__content" id="my-daily-details-content"><p class="daily-details__empty">เลือกวันที่เพื่อดูรายละเอียด</p></div>
+                    </section>
+                </section>
+
+                <section class="my-schedule-panel hours-panel" id="my-schedule-hours-panel" role="tabpanel" aria-labelledby="my-schedule-tab-hours" hidden>
+                    <header class="hours-header">
+                        <div><h2>Hours</h2><p>สรุปและประวัติชั่วโมงพิเศษของคุณ</p></div>
+                    </header>
+                    <div class="hours-summary" aria-label="Hours summary">
+                        <section class="hours-summary-card hours-summary-card--remaining"><span>ชั่วโมงคงเหลือ</span><strong id="hours-remaining">0 ชม.</strong></section>
+                        <section class="hours-summary-card hours-summary-card--used"><span>ชั่วโมงที่ใช้ไป</span><strong id="hours-used">0 ชม.</strong></section>
+                    </div>
+                    <section class="hours-history" aria-labelledby="hours-history-title">
+                        <h3 id="hours-history-title">ประวัติชั่วโมง</h3>
+                        <div id="hours-history-list"></div>
+                    </section>
                 </section>
             </article>
         </section>
