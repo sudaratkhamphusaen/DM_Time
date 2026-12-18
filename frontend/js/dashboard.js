@@ -28,8 +28,44 @@ function keyInRelativeMonth(monthOffset, day) {
     return toDateKey(dateInRelativeMonth(monthOffset, day));
 }
 
-function createCalendarEntry({ afternoon = [], continuous = [], leaves = [], holiday = null } = {}) {
-    return { afternoon, continuous, leaves, holiday };
+const sharedMonthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+function populatePeriodMonthSelect(select) {
+    if (!select || select.options.length) return;
+    sharedMonthNames.forEach((name, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = name;
+        select.append(option);
+    });
+}
+
+function setPeriodControls(monthSelect, yearInput, periodKey) {
+    populatePeriodMonthSelect(monthSelect);
+    const [year, month] = periodKey.split('-').map(Number);
+    monthSelect.value = String(month - 1);
+    yearInput.value = String(year);
+}
+
+function periodKeyFromControls(monthSelect, yearInput, fallbackDate = today) {
+    const month = Number(monthSelect.value);
+    const year = Number(yearInput.value);
+    if (!Number.isInteger(month) || month < 0 || month > 11 || !Number.isInteger(year) || year < 1900 || year > 2100) {
+        return toDateKey(fallbackDate).slice(0, 7);
+    }
+    return `${year}-${String(month + 1).padStart(2, '0')}`;
+}
+
+function toggleDisclosure(button, content, forceOpen = null) {
+    const shouldOpen = forceOpen === null ? content.hidden : forceOpen;
+    content.hidden = !shouldOpen;
+    button.setAttribute('aria-expanded', String(shouldOpen));
+    button.classList.toggle('is-active', shouldOpen);
+    return shouldOpen;
+}
+
+function createCalendarEntry({ afternoon = [], continuous = [], holidayShift = [], leaves = [], holiday = null } = {}) {
+    return { afternoon, continuous, holidayShift, leaves, holiday };
 }
 
 const calendarData = {
@@ -65,8 +101,11 @@ const calendarData = {
         ],
     }),
     [keyInRelativeMonth(0, 14)]: createCalendarEntry({
-        afternoon: ['กิตติ'],
+        holidayShift: ['กิตติ'],
         holiday: 'วันหยุดประจำไตรมาส',
+    }),
+    [keyInRelativeMonth(0, 16)]: createCalendarEntry({
+        holidayShift: ['ธนา'],
     }),
     [keyInRelativeMonth(0, 18)]: createCalendarEntry({
         afternoon: ['กิตติ', 'พิมพ์ชนก', 'ธนา'],
@@ -137,7 +176,7 @@ const myScheduleData = {
         },
     }),
     [keyInRelativeMonth(0, 14)]: createPersonalScheduleEntry({
-        shift: 'continuous',
+        shift: 'holiday',
         holiday: 'วันหยุดประจำไตรมาส',
     }),
     [keyInRelativeMonth(0, 18)]: createPersonalScheduleEntry({
@@ -161,31 +200,69 @@ const myScheduleData = {
     }),
     [keyInRelativeMonth(0, 26)]: createPersonalScheduleEntry({ shift: 'afternoon' }),
     [keyInRelativeMonth(1, 5)]: createPersonalScheduleEntry({ shift: 'continuous' }),
+    [keyInRelativeMonth(1, 17)]: createPersonalScheduleEntry({ shift: null, dayOff: true, holiday: 'วันหยุดปีใหม่' }),
     [keyInRelativeMonth(-1, 24)]: createPersonalScheduleEntry({ shift: null, dayOff: true }),
 };
 
+function getPersonalScheduleEntry(date) {
+    const key = toDateKey(date);
+    const stored = myScheduleData[key];
+    const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+    const base = stored
+        ? { ...stored }
+        : createPersonalScheduleEntry({ shift: isWeekend ? null : 'morning', dayOff: isWeekend });
+    const companyHoliday = calendarData[key]?.holiday || null;
+    return companyHoliday ? { ...base, holiday: companyHoliday } : base;
+}
+
+const calculationRules = Object.freeze({
+    status: 'pending',
+    calculate() {
+        return { status: 'pending', value: null };
+    },
+});
+window.DMCalculationRules = calculationRules;
+
 const hoursSummary = {
-    remaining: 12,
-    earned: 20,
-    used: 8,
+    remaining: null,
+    used: null,
+    calculationStatus: calculationRules.status,
 };
 
 const hoursTransactions = [
-    { date: dateInRelativeMonth(0, 8), amount: 4, description: 'ทำงานเวรต่อเนื่องในวันหยุด' },
-    { date: dateInRelativeMonth(0, 2), amount: -2, description: 'ลาโดยใช้ชั่วโมงพิเศษ' },
-    { date: dateInRelativeMonth(-1, 20), amount: 8, description: 'ทำงานเวรต่อเนื่องในวันหยุด' },
-    { date: dateInRelativeMonth(-1, 11), amount: -4, description: 'ลาโดยใช้ชั่วโมงพิเศษ' },
-    { date: dateInRelativeMonth(-2, 18), amount: 8, description: 'ทำงานเวรต่อเนื่องในวันหยุด' },
-    { date: dateInRelativeMonth(-2, 6), amount: -2, description: 'ลาโดยใช้ชั่วโมงพิเศษ' },
+    { date: dateInRelativeMonth(0, 12), amount: null, type: 'adjustment', description: 'ปรับปรุงรายการชั่วโมง · แก้ไขข้อมูลย้อนหลัง · ยอดเดิม/ยอดใหม่: รอกำหนดสูตร · ผู้ดำเนินการ: Assistant Manager', demoOnly: true },
+    { date: dateInRelativeMonth(0, 8), amount: 4, description: 'ทำงานเวรต่อเนื่องในวันหยุด', demoOnly: true },
+    { date: dateInRelativeMonth(0, 2), amount: -2, description: 'ลาโดยใช้ชั่วโมงพิเศษ', demoOnly: true },
+    { date: dateInRelativeMonth(-1, 20), amount: 8, description: 'ทำงานเวรต่อเนื่องในวันหยุด', demoOnly: true },
+    { date: dateInRelativeMonth(-1, 11), amount: -4, description: 'ลาโดยใช้ชั่วโมงพิเศษ', demoOnly: true },
+    { date: dateInRelativeMonth(-2, 18), amount: 8, description: 'ทำงานเวรต่อเนื่องในวันหยุด', demoOnly: true },
+    { date: dateInRelativeMonth(-2, 6), amount: -2, description: 'ลาโดยใช้ชั่วโมงพิเศษ', demoOnly: true },
 ];
 
+const validatedSession = window.DMAuth?.getValidSession?.() || null;
+if (!validatedSession) {
+    window.DMAuth?.clearSession?.();
+    window.location.replace('index.html');
+}
+const mockSession = validatedSession || {
+    memberId: 'invalid-session',
+    username: '',
+    fullName: '',
+    email: '',
+    role: 'Member',
+    accountStatus: 'Inactive',
+    forcePasswordChange: false,
+};
 const profile = {
-    fullName: 'Narin Chantarat',
-    username: 'narin.c',
-    role: 'Assistant Manager',
+    memberId: mockSession.memberId,
+    fullName: mockSession.fullName,
+    username: mockSession.username,
+    email: mockSession.email || '',
+    role: mockSession.role,
     department: 'Operations',
-    accountStatus: 'Active',
+    accountStatus: mockSession.accountStatus,
     imageDataUrl: null,
+    forcePasswordChange: Boolean(mockSession.forcePasswordChange),
 };
 
 const now = Date.now();
@@ -262,6 +339,8 @@ const elements = {
     backToTeamCalendar: document.querySelector('#back-to-team-calendar'),
     teamCalendarView: document.querySelector('#team-calendar-view'),
     myScheduleView: document.querySelector('#my-schedule-view'),
+    requestsView: document.querySelector('#requests-view'),
+    managementView: document.querySelector('#management-view'),
     notificationsView: document.querySelector('#notifications-view'),
     profileView: document.querySelector('#profile-view'),
     placeholderView: document.querySelector('#placeholder-view'),
@@ -289,6 +368,8 @@ const elements = {
     profileAnchor: document.querySelector('#profile-anchor'),
     profileButton: document.querySelector('#profile-button'),
     profileMenu: document.querySelector('#profile-menu'),
+    profileMenuName: document.querySelector('#profile-menu-name'),
+    profileMenuRole: document.querySelector('#profile-menu-role'),
     openProfile: document.querySelector('#open-profile'),
     profileInitials: [...document.querySelectorAll('[data-profile-initials]')],
     profileImages: [...document.querySelectorAll('[data-profile-image]')],
@@ -298,6 +379,7 @@ const elements = {
     profilePhotoStatus: document.querySelector('#profile-photo-status'),
     profileFullName: document.querySelector('#profile-full-name'),
     profileUsername: document.querySelector('#profile-username'),
+    profileEmail: document.querySelector('#profile-email'),
     profileRole: document.querySelector('#profile-role'),
     profileDepartment: document.querySelector('#profile-department'),
     profileAccountStatus: document.querySelector('#profile-account-status'),
@@ -309,9 +391,7 @@ const elements = {
     passwordFormStatus: document.querySelector('#password-form-status'),
     cancelPasswordChange: document.querySelector('#cancel-password-change'),
 
-    openLogoutDialog: document.querySelector('#open-logout-dialog'),
-    logoutDialog: document.querySelector('#logout-dialog'),
-    confirmLogout: document.querySelector('#confirm-logout'),
+    logoutButton: document.querySelector('#logout-button'),
 
     calendarMonth: document.querySelector('#calendar-month'),
     calendarDays: document.querySelector('#calendar-days'),
@@ -345,12 +425,19 @@ const elements = {
     myDailyDetailsContent: document.querySelector('#my-daily-details-content'),
     hoursRemaining: document.querySelector('#hours-remaining'),
     hoursUsed: document.querySelector('#hours-used'),
+    hoursHistoryToggle: document.querySelector('#open-hours-history'),
+    hoursHistoryContent: document.querySelector('#hours-history-panel'),
+    hoursHistoryMonth: document.querySelector('#hours-history-month'),
+    hoursHistoryYear: document.querySelector('#hours-history-year'),
     hoursHistoryList: document.querySelector('#hours-history-list'),
+    openMyRosterHistory: document.querySelector('#open-my-roster-history'),
 };
 
 const views = {
     'team-calendar': elements.teamCalendarView,
     'my-schedule': elements.myScheduleView,
+    requests: elements.requestsView,
+    management: elements.managementView,
     notifications: elements.notificationsView,
     profile: elements.profileView,
     placeholder: elements.placeholderView,
@@ -359,6 +446,8 @@ const views = {
 const viewTitles = {
     'team-calendar': 'Team Calendar',
     'my-schedule': 'My Schedule',
+    requests: 'Requests',
+    management: 'Management',
     notifications: 'Notifications',
     profile: 'My Profile',
     placeholder: 'Coming Soon',
@@ -408,11 +497,16 @@ let displayedMonth = startOfMonth(today);
 let selectedDateKey = null;
 let myDisplayedMonth = startOfMonth(today);
 let mySelectedDateKey = null;
+let selectedHoursHistoryMonth = toDateKey(today).slice(0, 7);
 let activeMainMenu = 'team-calendar';
 const permanentNavigationMedia = window.matchMedia('(min-width: 48rem)');
 
 /* Shared view and popover behavior */
 function setView(viewName, { focusTitle = true, title = null } = {}) {
+    if (profile.forcePasswordChange && viewName !== 'profile') {
+        viewName = 'profile';
+        title = 'My Profile';
+    }
     activeView = viewName;
 
     Object.entries(views).forEach(([name, view]) => {
@@ -420,7 +514,7 @@ function setView(viewName, { focusTitle = true, title = null } = {}) {
     });
 
     elements.pageTitle.textContent = title || viewTitles[viewName];
-    elements.backToTeamCalendar.hidden = viewName === 'team-calendar' || viewName === 'my-schedule';
+    elements.backToTeamCalendar.hidden = ['team-calendar', 'my-schedule', 'requests', 'management'].includes(viewName);
     closeNotificationPanel();
     closeProfileMenu();
     closeMonthYearPicker();
@@ -436,6 +530,17 @@ function setView(viewName, { focusTitle = true, title = null } = {}) {
         renderMyScheduleCalendar();
         renderMyScheduleDailyDetails();
         renderHours();
+        window.DMWorkflows?.renderHoursRequests();
+    }
+
+    if (viewName === 'requests') {
+        setActiveMainMenu('requests');
+        window.DMWorkflows?.renderRequests();
+    }
+
+    if (viewName === 'management') {
+        setActiveMainMenu('management');
+        window.DMWorkflows?.renderManagement();
     }
 
     if (viewName === 'notifications') {
@@ -583,12 +688,22 @@ function openMainMenuItem(item) {
         return;
     }
 
+    if (menuName === 'requests') {
+        setView('requests');
+        return;
+    }
+
+    if (menuName === 'management' && profile.role === 'Assistant Manager' && profile.accountStatus === 'Active') {
+        setView('management');
+        return;
+    }
+
     elements.placeholderTitle.textContent = label;
     setView('placeholder', { title: label });
 }
 
 function configureRoleBasedNavigation() {
-    elements.managementNavigationItem.hidden = profile.role !== 'Assistant Manager';
+    elements.managementNavigationItem.hidden = profile.role !== 'Assistant Manager' || profile.accountStatus !== 'Active';
 }
 
 function toggleNotificationPanel() {
@@ -620,12 +735,23 @@ function toggleProfileMenu() {
 }
 
 /* Notification behavior */
+function isNotificationVisible(notification) {
+    const recipients = notification.recipients;
+    if (!recipients || recipients === 'current' || recipients === 'all' || recipients === 'both') return true;
+    if (recipients === 'assistant-managers') return profile.role === 'Assistant Manager';
+    const currentMemberId = window.DMWorkflows?.currentMemberId;
+    if (Array.isArray(recipients)) return recipients.includes(currentMemberId) || recipients.includes(profile.username);
+    return recipients === currentMemberId || recipients === profile.username;
+}
+
 function getSortedNotifications() {
-    return [...notifications].sort((first, second) => second.receivedAt - first.receivedAt);
+    return [...notifications]
+        .filter(isNotificationVisible)
+        .sort((first, second) => second.receivedAt - first.receivedAt);
 }
 
 function getUnreadCount() {
-    return notifications.filter((notification) => notification.unread).length;
+    return notifications.filter((notification) => notification.unread && isNotificationVisible(notification)).length;
 }
 
 function updateNotificationControls() {
@@ -736,15 +862,14 @@ function renderNotifications() {
 }
 
 function markAllNotificationsAsRead() {
-    notifications = notifications.map((notification) => ({
-        ...notification,
-        unread: false,
-    }));
+    notifications = notifications.map((notification) => isNotificationVisible(notification)
+        ? { ...notification, unread: false }
+        : notification);
     renderNotifications();
 }
 
 function openNotification(notificationId) {
-    const notification = notifications.find((item) => item.id === notificationId);
+    const notification = notifications.find((item) => item.id === notificationId && isNotificationVisible(item));
 
     if (!notification) {
         return;
@@ -770,6 +895,11 @@ function openNotification(notificationId) {
 
     if (notification.target.view === 'profile') {
         setView('profile');
+        return;
+    }
+
+    if (window.DMWorkflows) {
+        window.DMWorkflows.openTarget(notification.target);
     }
 }
 
@@ -790,6 +920,10 @@ function buildCalendarAriaLabel(date, entry) {
         details.push(`เวรต่อเนื่อง ${entry.continuous.length} คน`);
     }
 
+    if (entry.holidayShift.length > 0) {
+        details.push(`เวร Holiday ${entry.holidayShift.length} คน`);
+    }
+
     if (entry.leaves.length > 0) {
         details.push(`วันลา ${entry.leaves.length} คน`);
     }
@@ -802,17 +936,18 @@ function buildCalendarAriaLabel(date, entry) {
     return `${fullDateFormatter.format(date)}${suffix}`;
 }
 
-const shiftEmojis = {
-    afternoon: '🌜',
-    continuous: '🌘',
-};
-
-function createShiftEmoji(type) {
-    const emoji = document.createElement('span');
-    emoji.className = `shift-emoji shift-emoji--${type}`;
-    emoji.setAttribute('aria-hidden', 'true');
-    emoji.textContent = shiftEmojis[type];
-    return emoji;
+function createShiftIcon(type) {
+    const icon = createSvgElement('svg', {
+        class: `shift-icon shift-icon--${type}`,
+        viewBox: '0 0 24 24',
+        'aria-hidden': 'true',
+        focusable: 'false',
+    });
+    icon.append(createSvgElement('path', { d: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z' }));
+    if (type === 'continuous' || type === 'holiday') {
+        icon.append(createSvgElement('path', { d: 'M19 3v4M21 5h-4' }));
+    }
+    return icon;
 }
 
 function createSvgElement(tagName, attributes = {}) {
@@ -860,7 +995,7 @@ function createAssignment(name, type) {
     personName.className = 'calendar-assignment__name';
     personName.textContent = name;
 
-    assignment.append(createShiftEmoji(type), personName);
+    assignment.append(createShiftIcon(type), personName);
     return assignment;
 }
 
@@ -880,6 +1015,10 @@ function createCalendarDay(date) {
 
     if (key === selectedDateKey) {
         button.classList.add('is-selected');
+    }
+
+    if (date.getDay() === 0 || date.getDay() === 6) {
+        button.classList.add('is-weekend');
     }
 
     if (entry.holiday) {
@@ -912,6 +1051,7 @@ function createCalendarDay(date) {
     const assignments = [
         ...entry.afternoon.map((name) => ({ name, type: 'afternoon' })),
         ...entry.continuous.map((name) => ({ name, type: 'continuous' })),
+        ...entry.holidayShift.map((name) => ({ name, type: 'holiday' })),
     ];
 
     if (assignments.length > 0) {
@@ -1000,8 +1140,8 @@ function createDetailSection(title, items, modifier = '', shiftType = null) {
     const headingText = document.createElement('span');
     headingText.textContent = title;
 
-    if (shiftType === 'afternoon' || shiftType === 'continuous') {
-        heading.append(createShiftEmoji(shiftType));
+    if (shiftType === 'afternoon' || shiftType === 'continuous' || shiftType === 'holiday-shift') {
+        heading.append(createShiftIcon(shiftType === 'holiday-shift' ? 'holiday' : shiftType));
     } else if (shiftType) {
         heading.append(createScheduleIcon(shiftType));
     }
@@ -1056,6 +1196,11 @@ function renderDailyDetails() {
 
     if (entry.continuous.length > 0) {
         fragment.append(createDetailSection('เวรต่อเนื่อง', entry.continuous, 'continuous', 'continuous'));
+        sectionCount += 1;
+    }
+
+    if (entry.holidayShift.length > 0) {
+        fragment.append(createDetailSection('เวร Holiday', entry.holidayShift, 'holiday-shift', 'holiday-shift'));
         sectionCount += 1;
     }
 
@@ -1122,6 +1267,7 @@ const personalShiftDetails = {
     morning: { label: 'เวรเช้า', time: '09:00–18:00' },
     afternoon: { label: 'เวรบ่าย', time: '14:00–22:00' },
     continuous: { label: 'เวรต่อเนื่อง', time: '09:00–22:00' },
+    holiday: { label: 'เวร Holiday', time: '09:00–22:00' },
 };
 
 function getEffectivePersonalShift(entry) {
@@ -1140,7 +1286,7 @@ function buildMyScheduleAriaLabel(date, entry) {
     const details = [];
     const shift = getEffectivePersonalShift(entry);
 
-    if (shift === 'afternoon' || shift === 'continuous') {
+    if (shift === 'afternoon' || shift === 'continuous' || shift === 'holiday') {
         details.push(personalShiftDetails[shift].label);
     }
     if (entry.dayOff) details.push('Day Off');
@@ -1153,7 +1299,7 @@ function buildMyScheduleAriaLabel(date, entry) {
 
 function createMyScheduleDay(date) {
     const key = toDateKey(date);
-    const entry = myScheduleData[key] || createPersonalScheduleEntry();
+    const entry = getPersonalScheduleEntry(date);
     const effectiveShift = getEffectivePersonalShift(entry);
     const button = document.createElement('button');
     button.className = 'calendar-day personal-calendar-day';
@@ -1164,6 +1310,7 @@ function createMyScheduleDay(date) {
 
     if (key === toDateKey(today)) button.classList.add('is-today');
     if (key === mySelectedDateKey) button.classList.add('is-selected');
+    if (date.getDay() === 0 || date.getDay() === 6) button.classList.add('is-weekend');
     if (entry.holiday) button.classList.add('is-holiday');
 
     const top = document.createElement('span');
@@ -1201,11 +1348,11 @@ function createMyScheduleDay(date) {
 
     if (entry.exchange?.status === 'confirmed') {
         indicators.append(createScheduleIcon('exchange'));
-        if (effectiveShift === 'afternoon' || effectiveShift === 'continuous') {
-            indicators.append(createShiftEmoji(effectiveShift));
+        if (['afternoon', 'continuous', 'holiday'].includes(effectiveShift)) {
+            indicators.append(createShiftIcon(effectiveShift));
         }
-    } else if (effectiveShift === 'afternoon' || effectiveShift === 'continuous') {
-        indicators.append(createShiftEmoji(effectiveShift));
+    } else if (['afternoon', 'continuous', 'holiday'].includes(effectiveShift)) {
+        indicators.append(createShiftIcon(effectiveShift));
     }
 
     if (indicators.childElementCount > 0) button.append(indicators);
@@ -1245,8 +1392,8 @@ function createPersonalDetailItem(type, title, lines = []) {
     item.className = `personal-detail-item personal-detail-item--${type}`;
     const heading = document.createElement('h4');
 
-    if (type === 'afternoon' || type === 'continuous') {
-        heading.append(createShiftEmoji(type));
+    if (type === 'afternoon' || type === 'continuous' || type === 'holiday-shift') {
+        heading.append(createShiftIcon(type === 'holiday-shift' ? 'holiday' : type));
     } else if (type === 'leave' || type === 'holiday' || type === 'exchange') {
         heading.append(createScheduleIcon(type));
     }
@@ -1280,17 +1427,13 @@ function getPersonalLeaveDuration(leave) {
 
 function renderMyScheduleDailyDetails() {
     if (!mySelectedDateKey) {
-        const prompt = document.createElement('p');
-        prompt.className = 'daily-details__empty';
-        prompt.textContent = 'เลือกวันที่เพื่อดูรายละเอียด';
-        elements.myDailyDetailsTitle.textContent = 'Daily Details';
-        elements.myDailyDetails.classList.add('is-prompt');
-        elements.myDailyDetailsContent.replaceChildren(prompt);
+        elements.myDailyDetailsContent.replaceChildren();
+        elements.myDailyDetails.hidden = true;
         return;
     }
 
     const date = fromDateKey(mySelectedDateKey);
-    const entry = myScheduleData[mySelectedDateKey] || createPersonalScheduleEntry();
+    const entry = getPersonalScheduleEntry(date);
     const effectiveShift = getEffectivePersonalShift(entry);
     const fragment = document.createDocumentFragment();
     let count = 0;
@@ -1299,7 +1442,11 @@ function renderMyScheduleDailyDetails() {
     elements.myDailyDetails.classList.remove('is-prompt');
 
     if (entry.dayOff) {
-        fragment.append(createPersonalDetailItem('off', 'OFF'));
+        fragment.append(createPersonalDetailItem(
+            'off',
+            'Enjoy your day off! ☀️',
+            ['พักผ่อนให้เต็มที่ แล้วกลับมาลุยกันใหม่นะ!'],
+        ));
         count += 1;
     }
 
@@ -1325,19 +1472,20 @@ function renderMyScheduleDailyDetails() {
             `แลกเวรกับ: ${entry.exchange.otherMember} · ${other.label} · ${shortDateFormatter.format(fromDateKey(entry.exchange.otherShiftDate))}`,
         ]));
         count += 1;
-    } else if (effectiveShift === 'afternoon' || effectiveShift === 'continuous') {
+    } else if (['afternoon', 'continuous', 'holiday'].includes(effectiveShift)) {
         const shift = personalShiftDetails[effectiveShift];
-        fragment.append(createPersonalDetailItem(effectiveShift, shift.label, [shift.time]));
+        const detailType = effectiveShift === 'holiday' ? 'holiday-shift' : effectiveShift;
+        fragment.append(createPersonalDetailItem(detailType, shift.label, [shift.time]));
         count += 1;
     }
 
     if (count === 0) {
-        const empty = document.createElement('p');
-        empty.className = 'daily-details__empty';
-        empty.textContent = 'ไม่มีข้อมูลเพิ่มเติมสำหรับวันที่เลือก';
-        fragment.append(empty);
+        elements.myDailyDetailsContent.replaceChildren();
+        elements.myDailyDetails.hidden = true;
+        return;
     }
     elements.myDailyDetailsContent.replaceChildren(fragment);
+    elements.myDailyDetails.hidden = false;
 }
 
 function changeMyDisplayedMonth(offset) {
@@ -1371,6 +1519,8 @@ function setPersonalTab(tabName) {
     const showCalendar = tabName === 'calendar';
     elements.myScheduleCalendarPanel.hidden = !showCalendar;
     elements.myScheduleHoursPanel.hidden = showCalendar;
+    elements.openMyRosterHistory.hidden = !showCalendar;
+    elements.hoursHistoryToggle.hidden = showCalendar;
     elements.personalTabs.forEach((tab) => {
         const active = tab.dataset.personalTab === tabName;
         tab.classList.toggle('is-active', active);
@@ -1386,34 +1536,25 @@ function setPersonalTab(tabName) {
 }
 
 function formatHours(value) {
+    if (value === null || value === undefined) return 'รอกำหนดสูตร';
     return `${Number.isInteger(value) ? value : value.toFixed(1)} ชม.`;
 }
 
 function renderHours() {
     elements.hoursRemaining.textContent = formatHours(hoursSummary.remaining);
     elements.hoursUsed.textContent = formatHours(hoursSummary.used);
+    setPeriodControls(elements.hoursHistoryMonth, elements.hoursHistoryYear, selectedHoursHistoryMonth);
 
-    const sorted = [...hoursTransactions].sort((first, second) => second.date - first.date);
-    const groups = new Map();
-    sorted.forEach((transaction) => {
-        const key = `${transaction.date.getFullYear()}-${transaction.date.getMonth()}`;
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(transaction);
-    });
-
+    const transactions = [...hoursTransactions]
+        .filter((transaction) => toDateKey(transaction.date).slice(0, 7) === selectedHoursHistoryMonth)
+        .sort((first, second) => second.date - first.date);
     const fragment = document.createDocumentFragment();
-    [...groups.values()].forEach((transactions, index) => {
-        const group = document.createElement('details');
-        group.className = 'hours-month-group';
-        group.open = index === 0;
-
-        const summary = document.createElement('summary');
-        const month = document.createElement('strong');
-        month.textContent = hoursMonthFormatter.format(transactions[0].date);
-        const count = document.createElement('span');
-        count.textContent = `${transactions.length} รายการ`;
-        summary.append(month, count);
-
+    if (!transactions.length) {
+        const empty = document.createElement('p');
+        empty.className = 'empty-state';
+        empty.textContent = 'ไม่มีประวัติชั่วโมงในเดือนที่เลือก';
+        fragment.append(empty);
+    } else {
         const list = document.createElement('div');
         list.className = 'hours-transaction-list';
         transactions.forEach((transaction) => {
@@ -1428,14 +1569,22 @@ function renderHours() {
             content.append(description, date);
 
             const amount = document.createElement('span');
-            amount.className = `hours-transaction__amount ${transaction.amount > 0 ? 'is-positive' : 'is-negative'}`;
-            amount.textContent = `${transaction.amount > 0 ? '+' : ''}${formatHours(transaction.amount)}`;
+            const amountState = transaction.amount === null ? 'is-pending' : transaction.amount > 0 ? 'is-positive' : 'is-negative';
+            amount.className = `hours-transaction__amount ${amountState}`;
+            amount.textContent = transaction.amount === null
+                ? 'รอกำหนดสูตร'
+                : `${transaction.amount > 0 ? '+' : ''}${formatHours(transaction.amount)}`;
+            if (transaction.demoOnly) {
+                const demoLabel = document.createElement('small');
+                demoLabel.className = 'demo-only-label';
+                demoLabel.textContent = 'DEMO ONLY';
+                amount.append(demoLabel);
+            }
             row.append(content, amount);
             list.append(row);
         });
-        group.append(summary, list);
-        fragment.append(group);
-    });
+        fragment.append(list);
+    }
     elements.hoursHistoryList.replaceChildren(fragment);
 }
 
@@ -1487,8 +1636,11 @@ function renderProfileImage() {
 }
 
 function renderProfile() {
+    elements.profileMenuName.textContent = profile.fullName;
+    elements.profileMenuRole.textContent = profile.role;
     elements.profileFullName.textContent = profile.fullName;
     elements.profileUsername.textContent = profile.username;
+    elements.profileEmail.textContent = profile.email || '—';
     elements.profileRole.textContent = profile.role;
     elements.profileDepartment.textContent = profile.department;
     elements.profileAccountStatus.textContent = profile.accountStatus;
@@ -1527,7 +1679,7 @@ function resetPasswordForm() {
     clearFormStatus(elements.passwordFormStatus);
 }
 
-function handlePasswordSubmit(event) {
+async function handlePasswordSubmit(event) {
     event.preventDefault();
 
     const currentPassword = elements.currentPassword.value;
@@ -1539,32 +1691,60 @@ function handlePasswordSubmit(event) {
         { input: elements.confirmNewPassword, missing: confirmNewPassword === '' },
     ];
 
-    fields.forEach(({ input, missing }) => {
-        input.setAttribute('aria-invalid', String(missing));
-    });
-
+    fields.forEach(({ input, missing }) => input.setAttribute('aria-invalid', String(missing)));
     const firstMissingField = fields.find(({ missing }) => missing);
-
     if (firstMissingField) {
         setFormStatus(elements.passwordFormStatus, 'Please complete all password fields.', 'error');
         firstMissingField.input.focus();
         return;
     }
-
+    if (newPassword.length < 8) {
+        elements.newPassword.setAttribute('aria-invalid', 'true');
+        setFormStatus(elements.passwordFormStatus, 'New password must contain at least 8 characters.', 'error');
+        elements.newPassword.focus();
+        return;
+    }
     if (newPassword !== confirmNewPassword) {
         elements.newPassword.setAttribute('aria-invalid', 'true');
         elements.confirmNewPassword.setAttribute('aria-invalid', 'true');
-        setFormStatus(
-            elements.passwordFormStatus,
-            'New password and confirmation do not match.',
-            'error',
-        );
+        setFormStatus(elements.passwordFormStatus, 'New password and confirmation do not match.', 'error');
         elements.confirmNewPassword.focus();
         return;
     }
 
-    elements.passwordForm.reset();
-    setFormStatus(elements.passwordFormStatus, 'Password updated successfully.', 'success');
+    const account = window.DMAuth?.findAccountById(profile.memberId);
+    try {
+        if (!account || !await window.DMAuth.verifyPassword(account, currentPassword)) {
+            elements.currentPassword.setAttribute('aria-invalid', 'true');
+            setFormStatus(elements.passwordFormStatus, 'Current password is incorrect.', 'error');
+            elements.currentPassword.focus();
+            return;
+        }
+        const result = await window.DMAuth.setAccountPassword(profile.memberId, newPassword);
+        if (!result.ok) {
+            setFormStatus(
+                elements.passwordFormStatus,
+                result.reason === 'local-mock-fixed'
+                    ? 'บัญชีทดสอบ Local Mock ใช้รหัสผ่านคงที่ตาม README'
+                    : 'Unable to update this account.',
+                'error',
+            );
+            return;
+        }
+        profile.forcePasswordChange = false;
+        elements.passwordForm.reset();
+        setFormStatus(elements.passwordFormStatus, 'Password updated successfully.', 'success');
+    } catch {
+        setFormStatus(elements.passwordFormStatus, 'Password update is unavailable in this browser.', 'error');
+    }
+}
+
+function enforceSessionValidity() {
+    const session = window.DMAuth?.getValidSession?.();
+    if (session) return true;
+    window.DMAuth?.clearSession?.();
+    window.location.replace('index.html?account=inactive');
+    return false;
 }
 
 /* Event listeners */
@@ -1593,6 +1773,15 @@ elements.notificationTabs.forEach((tab) => {
 
 elements.personalTabs.forEach((tab) => {
     tab.addEventListener('click', () => setPersonalTab(tab.dataset.personalTab));
+});
+
+[elements.hoursHistoryMonth, elements.hoursHistoryYear].forEach((control) => control.addEventListener('change', () => {
+    selectedHoursHistoryMonth = periodKeyFromControls(elements.hoursHistoryMonth, elements.hoursHistoryYear, today);
+    renderHours();
+}));
+
+elements.hoursHistoryToggle.addEventListener('click', () => {
+    toggleDisclosure(elements.hoursHistoryToggle, elements.hoursHistoryContent);
 });
 
 elements.openProfile.addEventListener('click', () => setView('profile'));
@@ -1624,13 +1813,9 @@ elements.cancelPasswordChange.addEventListener('click', resetPasswordForm);
     });
 });
 
-elements.openLogoutDialog.addEventListener('click', () => {
+elements.logoutButton.addEventListener('click', () => {
     closeProfileMenu();
-    elements.logoutDialog.showModal();
-});
-
-elements.confirmLogout.addEventListener('click', (event) => {
-    event.preventDefault();
+    window.DMAuth?.clearSession?.();
     window.location.href = 'index.html';
 });
 
@@ -1696,6 +1881,15 @@ document.addEventListener('click', (event) => {
     }
 });
 
+window.addEventListener('storage', (event) => {
+    if ([window.DMAuth?.SESSION_KEY, window.DMAuth?.MEMBERS_KEY].includes(event.key)) enforceSessionValidity();
+});
+
+window.addEventListener('pageshow', enforceSessionValidity);
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') enforceSessionValidity();
+});
+
 document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
         closeNotificationPanel();
@@ -1717,3 +1911,11 @@ renderMyScheduleDailyDetails();
 renderHours();
 renderNotifications();
 renderProfile();
+
+if (profile.forcePasswordChange) {
+    requestAnimationFrame(() => {
+        setView('profile');
+        setFormStatus(elements.passwordFormStatus, 'กรุณาเปลี่ยนรหัสผ่านเริ่มต้นก่อนใช้งานระบบ', 'error');
+        elements.currentPassword.focus();
+    });
+}

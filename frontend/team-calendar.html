@@ -5,8 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="DM Time team calendar and workforce schedule">
     <title>Team Calendar | DM Time</title>
-    <link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/dashboard.css">
+    <script src="js/app.js" defer></script>
     <script src="js/dashboard.js" defer></script>
+    <script src="js/workflows.js" defer></script>
+
+
 </head>
 <body>
     <header class="app-header">
@@ -89,8 +93,8 @@
                                 <img class="avatar__image" data-profile-image alt="" hidden>
                             </span>
                             <span class="profile-menu__identity-text">
-                                <strong>Narin Chantarat</strong>
-                                <span>Assistant Manager</span>
+                                <strong id="profile-menu-name">Narin Chantarat</strong>
+                                <span id="profile-menu-role">Assistant Manager</span>
                             </span>
                         </div>
                         <div class="profile-menu__divider" role="separator"></div>
@@ -101,7 +105,7 @@
                             </svg>
                             <span>My Profile</span>
                         </button>
-                        <button class="profile-menu__item profile-menu__item--danger" id="open-logout-dialog" type="button" role="menuitem">
+                        <button class="profile-menu__item profile-menu__item--danger" id="logout-button" type="button" role="menuitem">
                             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                                 <path d="M10 17l5-5-5-5"></path>
                                 <path d="M15 12H3"></path>
@@ -245,8 +249,24 @@
 
                 <section class="calendar-legend" aria-label="Team Calendar indicators">
                     <ul>
-                        <li><span class="shift-emoji" aria-hidden="true">🌜</span>เวรบ่าย</li>
-                        <li><span class="shift-emoji" aria-hidden="true">🌘</span>เวรต่อเนื่อง</li>
+                        <li>
+                            <svg class="shift-icon shift-icon--afternoon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                            </svg>
+                            เวรบ่าย
+                        </li>
+                        <li>
+                            <svg class="shift-icon shift-icon--continuous" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path><path d="M19 3v4M21 5h-4"></path>
+                            </svg>
+                            เวรต่อเนื่อง
+                        </li>
+                        <li>
+                            <svg class="shift-icon shift-icon--holiday-shift" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path><path d="M19 3v4M21 5h-4"></path>
+                            </svg>
+                            เวร Holiday
+                        </li>
                         <li>
                             <svg class="schedule-icon schedule-icon--holiday" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                                 <rect x="3" y="4" width="18" height="17" rx="2"></rect>
@@ -276,6 +296,8 @@
                         <button class="tab is-active" id="my-schedule-tab-calendar" type="button" role="tab" aria-selected="true" aria-controls="my-schedule-calendar-panel" data-personal-tab="calendar">My Schedule</button>
                         <button class="tab" id="my-schedule-tab-hours" type="button" role="tab" aria-selected="false" aria-controls="my-schedule-hours-panel" data-personal-tab="hours">Hours</button>
                     </div>
+                    <button class="secondary-button history-toggle-button" id="open-my-roster-history" type="button" aria-controls="my-roster-history-panel" aria-expanded="false">History</button>
+                    <button class="secondary-button history-toggle-button" id="open-hours-history" type="button" aria-controls="hours-history-panel" aria-expanded="false" hidden>History</button>
                 </header>
 
                 <section class="my-schedule-panel" id="my-schedule-calendar-panel" role="tabpanel" aria-labelledby="my-schedule-tab-calendar">
@@ -324,9 +346,22 @@
 
                     <section class="calendar-legend personal-calendar-legend" aria-label="My Schedule indicators">
                         <ul>
-                            <li><span class="shift-emoji" aria-hidden="true">🌜</span>เวรบ่าย</li>
-                            <li><span class="shift-emoji" aria-hidden="true">🌘</span>เวรต่อเนื่อง</li>
-                            <li><span class="legend-text-indicator" aria-hidden="true">OFF</span>Day Off</li>
+                            <li>
+                                <svg class="shift-icon shift-icon--afternoon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+                                เวรบ่าย
+                            </li>
+                            <li>
+                                <svg class="shift-icon shift-icon--continuous" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path><path d="M19 3v4M21 5h-4"></path></svg>
+                                เวรต่อเนื่อง
+                            </li>
+                            <li>
+                                <svg class="shift-icon shift-icon--holiday-shift" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path><path d="M19 3v4M21 5h-4"></path></svg>
+                                เวร Holiday
+                            </li>
+                            <li class="off-legend-item">
+                                <span class="schedule-short-label" aria-hidden="true">OFF</span>
+                                Day off
+                            </li>
                             <li>
                                 <svg class="schedule-icon schedule-icon--leave" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                                     <rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M8 2v4M16 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path>
@@ -348,9 +383,13 @@
                         </ul>
                     </section>
 
-                    <section class="daily-details is-prompt" id="my-daily-details" aria-labelledby="my-daily-details-title" aria-live="polite">
+                    <section class="daily-details" id="my-daily-details" aria-labelledby="my-daily-details-title" aria-live="polite" hidden>
                         <header class="daily-details__header"><h3 id="my-daily-details-title">Daily Details</h3></header>
                         <div class="daily-details__content" id="my-daily-details-content"><p class="daily-details__empty">เลือกวันที่เพื่อดูรายละเอียด</p></div>
+                    </section>
+                    <section class="my-roster-history" id="my-roster-history-panel" hidden>
+                        <header class="history-section-header"><h3>ประวัติการเปลี่ยนแปลงตารางเวร</h3><div class="period-selector" aria-label="เลือกช่วงประวัติตารางเวรของฉัน"><select id="my-roster-history-month" data-history-month aria-label="Month"></select><input id="my-roster-history-year" data-history-year type="number" min="1900" max="2100" step="1" inputmode="numeric" aria-label="Year"></div></header>
+                        <div class="workflow-list" id="my-roster-history-list"></div>
                     </section>
                 </section>
 
@@ -359,13 +398,144 @@
                         <div><h2>Hours</h2><p>สรุปและประวัติชั่วโมงพิเศษของคุณ</p></div>
                     </header>
                     <div class="hours-summary" aria-label="Hours summary">
-                        <section class="hours-summary-card hours-summary-card--remaining"><span>ชั่วโมงคงเหลือ</span><strong id="hours-remaining">0 ชม.</strong></section>
-                        <section class="hours-summary-card hours-summary-card--used"><span>ชั่วโมงที่ใช้ไป</span><strong id="hours-used">0 ชม.</strong></section>
+                        <section class="hours-summary-card hours-summary-card--remaining"><span>ชั่วโมงคงเหลือ</span><strong id="hours-remaining">รอกำหนดสูตร</strong></section>
+                        <section class="hours-summary-card hours-summary-card--used"><span>ชั่วโมงที่ใช้ไป</span><strong id="hours-used">รอกำหนดสูตร</strong></section>
                     </div>
-                    <section class="hours-history" aria-labelledby="hours-history-title">
-                        <h3 id="hours-history-title">ประวัติชั่วโมง</h3>
-                        <div id="hours-history-list"></div>
+                    <div class="hours-actions"><button class="primary-button" id="open-special-hours-form" type="button">+ บันทึกชั่วโมงพิเศษ</button></div>
+                    <form class="workflow-form" id="special-hours-form" novalidate hidden>
+                        <div class="form-grid"><div class="form-group"><label for="special-hours-date">วันที่</label><input id="special-hours-date" type="date" required></div><div class="form-group"><label for="special-hours-amount">จำนวนชั่วโมง (รอสูตรจริง)</label><input id="special-hours-amount" type="number" min="0.5" step="0.5" required></div><div class="form-group form-group--full"><label for="special-hours-reason">เหตุผล</label><textarea id="special-hours-reason" rows="2" required></textarea></div></div><p class="calculation-pending-note">Calculation Rules Pending — ค่านี้เป็นข้อมูลคำขอ ไม่ปรับยอดจนกว่าจะได้รับอนุมัติและมีสูตรจริง</p><p class="form-status" id="special-hours-form-status" hidden></p><div class="form-actions"><button class="primary-button" type="submit">ส่งคำขอ</button><button class="secondary-button" id="cancel-special-hours-form" type="button">ยกเลิก</button></div>
+                    </form>
+                    <section class="hours-request-list"><h3>คำขอบันทึกชั่วโมงพิเศษ</h3><div class="workflow-list" id="special-hours-request-list"></div></section>
+                    <section class="my-roster-history hours-history" id="hours-history-panel" hidden>
+                        <header class="history-section-header"><h3>ประวัติชั่วโมง</h3><div class="period-selector" aria-label="เลือกช่วงประวัติชั่วโมง"><select id="hours-history-month" data-history-month aria-label="Month"></select><input id="hours-history-year" data-history-year type="number" min="1900" max="2100" step="1" inputmode="numeric" aria-label="Year"></div></header>
+                        <div class="workflow-list" id="hours-history-list"></div>
                     </section>
+                </section>
+            </article>
+        </section>
+
+        <section class="view" id="requests-view" aria-labelledby="page-title" hidden>
+            <article class="content-card workflow-card">
+                <header class="workflow-tabs">
+                    <div class="tabs" role="tablist" aria-label="Requests sections">
+                        <button class="tab is-active" type="button" role="tab" aria-selected="true" data-request-tab="leave">การลา</button>
+                        <button class="tab" type="button" role="tab" aria-selected="false" data-request-tab="exchange">แลกเวร</button>
+                    </div>
+                    <button class="secondary-button history-toggle-button" id="leave-history-toggle" type="button" aria-controls="leave-history-panel" aria-expanded="false">History</button>
+                    <button class="secondary-button history-toggle-button" id="exchange-history-toggle" type="button" aria-controls="exchange-history-panel" aria-expanded="false" hidden>History</button>
+                </header>
+
+                <section class="workflow-panel" id="leave-requests-panel">
+                    <section class="request-create-section">
+                    <header class="section-heading-row">
+                        <div><h2>Leave Request</h2><p>บันทึกการลาประเภทต่าง ๆ</p></div>
+                        <button class="primary-button" id="open-leave-form" type="button">+ สร้างคำขอลา</button>
+                    </header>
+                    <form class="workflow-form" id="leave-request-form" novalidate hidden>
+                        <input id="leave-request-id" type="hidden">
+                        <div class="form-grid leave-core-fields">
+                            <div class="form-group"><label for="leave-type">ประเภทการลา</label><select id="leave-type" required><option value="">เลือกประเภท</option><option value="special-hours">ลาใช้ชั่วโมงพิเศษ</option><option value="personal">ลากิจ</option><option value="sick">ลาป่วย</option><option value="annual">ลาพักร้อน</option><option value="other">อื่น ๆ (ระบุ)</option></select></div>
+                            <div class="form-group"><label for="leave-start-date">วันที่เริ่ม</label><input id="leave-start-date" type="date" required></div>
+                            <div class="form-group"><label for="leave-end-date">วันที่สิ้นสุด</label><input id="leave-end-date" type="date" required></div>
+                            <div class="form-group form-group--full" id="leave-other-group" hidden><label for="leave-other-text">รายละเอียดประเภทลา</label><input id="leave-other-text" type="text"></div>
+                            <div class="form-group form-group--full"><label for="leave-reason">เหตุผล (ไม่บังคับ)</label><textarea id="leave-reason" rows="2"></textarea></div>
+                        </div>
+                        <div class="daily-config" id="leave-daily-config"></div>
+                        <section class="request-summary" id="leave-summary" aria-live="polite" hidden></section>
+                        <p class="form-status" id="leave-form-status" role="status" aria-live="polite" hidden></p>
+                        <div class="form-actions"><button class="primary-button" type="submit">ส่งคำขอ</button><button class="secondary-button" id="cancel-leave-form" type="button">ยกเลิก</button></div>
+                    </form>
+                    </section>
+                    <section class="workflow-list-section request-list-section"><header class="request-section-heading"><div><h3>รายการคำขอของฉัน</h3></div></header><div class="workflow-list" id="leave-pending-list"></div></section>
+                    <section class="my-roster-history history-section" id="leave-history-panel" hidden><header class="history-section-header"><h3>ประวัติการลา</h3><div class="period-selector" aria-label="เลือกช่วงประวัติการลา"><select id="leave-history-month" data-history-month aria-label="Month"></select><input id="leave-history-year" data-history-year type="number" min="1900" max="2100" step="1" inputmode="numeric" aria-label="Year"></div></header><div class="workflow-list" id="leave-history-list"></div></section>
+                </section>
+
+                <section class="workflow-panel" id="exchange-requests-panel" hidden>
+                    <section class="request-create-section">
+                    <header class="section-heading-row">
+                        <div><h2>Shift Exchange</h2><p>บันทึกคำขอแลกเปลี่ยนเวร</p></div>
+                        <button class="primary-button" id="open-exchange-form" type="button">+ สร้างคำขอแลกเวร</button>
+                    </header>
+                    <form class="workflow-form" id="exchange-request-form" novalidate hidden>
+                        <div class="exchange-form-grid">
+                            <section class="exchange-party-card" aria-labelledby="exchange-own-heading"><h3 id="exchange-own-heading">My Shift</h3><div class="form-group"><label for="exchange-own-date">วันที่เวรของคุณ</label><input id="exchange-own-date" type="date" required></div><div class="form-group"><label for="exchange-own-shift">เวรตามตาราง</label><input id="exchange-own-shift" type="text" readonly placeholder="เลือกวันที่เพื่อดูเวร"></div><p class="shift-readonly-note" id="exchange-own-details">ระบบจะดึงเวรจริงจากตารางโดยอัตโนมัติ</p></section>
+                            <section class="exchange-party-card" aria-labelledby="exchange-other-heading"><h3 id="exchange-other-heading">Exchange With</h3><div class="form-group"><label for="exchange-member">สมาชิกคู่แลก</label><select id="exchange-member" required></select></div><div class="form-group"><label for="exchange-other-date">วันที่เวรคู่แลก</label><input id="exchange-other-date" type="date" required disabled></div><div class="form-group"><label for="exchange-other-shift">เวรตามตาราง</label><input id="exchange-other-shift" type="text" readonly placeholder="เลือกสมาชิกและวันที่"></div><p class="shift-readonly-note" id="exchange-other-details">ระบบจะดึงเวรของสมาชิกจากตารางโดยอัตโนมัติ</p></section>
+                            <div class="form-group form-group--full"><label for="exchange-reason">เหตุผล (ไม่บังคับ)</label><textarea id="exchange-reason" rows="2"></textarea></div>
+                        </div>
+                        <section class="exchange-review" id="exchange-review" aria-live="polite" hidden><h3>ตรวจสอบข้อมูลการแลกเวร</h3><div id="exchange-review-content"></div></section>
+                        <p class="form-status" id="exchange-form-status" role="status" aria-live="polite" hidden></p>
+                        <div class="form-actions"><button class="primary-button" type="submit">ส่งคำขอ</button><button class="secondary-button" id="cancel-exchange-form" type="button">ยกเลิก</button></div>
+                    </form>
+                    </section>
+                    <section class="exchange-request-lists" id="exchange-request-lists" aria-label="รายการคำขอแลกเวร">
+                        <div class="tabs compact-tabs exchange-request-tabs" role="tablist" aria-label="ประเภทคำขอแลกเวร">
+                            <button class="tab is-active" id="exchange-incoming-tab" type="button" role="tab" aria-selected="true" aria-controls="exchange-incoming-panel" data-exchange-list-tab="incoming">คำขอที่ได้รับ</button>
+                            <button class="tab" id="exchange-sent-tab" type="button" role="tab" aria-selected="false" aria-controls="exchange-sent-panel" data-exchange-list-tab="sent">คำขอที่ส่ง</button>
+                        </div>
+                        <section class="exchange-list-panel" id="exchange-incoming-panel" role="tabpanel" aria-labelledby="exchange-incoming-tab"><div class="workflow-list" id="exchange-incoming-list"></div></section>
+                        <section class="exchange-list-panel" id="exchange-sent-panel" role="tabpanel" aria-labelledby="exchange-sent-tab" hidden><div class="workflow-list" id="exchange-sent-list"></div></section>
+                    </section>
+                    <section class="my-roster-history history-section" id="exchange-history-panel" hidden><header class="history-section-header"><h3>ประวัติการแลกเวร</h3><div class="period-selector" aria-label="เลือกช่วงประวัติการแลกเวร"><select id="exchange-history-month" data-history-month aria-label="Month"></select><input id="exchange-history-year" data-history-year type="number" min="1900" max="2100" step="1" inputmode="numeric" aria-label="Year"></div></header><div class="workflow-list" id="exchange-history-list"></div></section>
+                    <dialog class="app-dialog exchange-history-dialog" id="exchange-history-dialog" aria-labelledby="exchange-history-dialog-title"><div class="app-dialog__surface"><header class="app-dialog__header"><div><h3 id="exchange-history-dialog-title">รายละเอียดการแลกเวร</h3></div><button class="icon-button" id="close-exchange-history-dialog" type="button" aria-label="ปิดรายละเอียด">×</button></header><div class="app-dialog__content" id="exchange-history-dialog-content"></div><footer class="app-dialog__actions"><div class="inline-actions" id="exchange-dialog-workflow-actions"></div><button class="secondary-button" id="close-exchange-history-dialog-footer" type="button">ปิด</button></footer></div></dialog>
+                </section>
+            </article>
+        </section>
+
+        <section class="view" id="management-view" aria-labelledby="page-title" hidden>
+            <article class="content-card workflow-card management-card">
+                <header class="workflow-tabs">
+                    <div class="tabs management-tabs" role="tablist" aria-label="Management sections">
+                        <button class="tab is-active" type="button" role="tab" aria-selected="true" data-management-tab="approvals">การอนุมัติ</button>
+                        <button class="tab" type="button" role="tab" aria-selected="false" data-management-tab="member-management">จัดการสมาชิก</button>
+                        <button class="tab" type="button" role="tab" aria-selected="false" data-management-tab="settings">Settings</button>
+                    </div>
+                </header>
+                <div class="tabs compact-tabs member-management-tabs" id="member-management-tabs" role="tablist" aria-label="จัดการสมาชิก" hidden>
+                    <button class="tab is-active" type="button" role="tab" aria-selected="true" data-member-management-tab="members">สมาชิก</button>
+                    <button class="tab" type="button" role="tab" aria-selected="false" data-member-management-tab="roster">ตารางเวร</button>
+                    <button class="tab" type="button" role="tab" aria-selected="false" data-member-management-tab="import">Import File</button>
+                </div>
+
+                <section class="workflow-panel" id="management-roster-panel" hidden>
+                    <header class="section-heading-row"><div><h2>ตารางเวร</h2><p>ดูและแก้ไขตารางเวรรายบุคคล พร้อมประวัติการเปลี่ยนแปลง</p></div><button class="secondary-button history-toggle-button" id="open-roster-history" type="button" aria-controls="roster-history-panel" aria-expanded="false">History</button></header>
+                    <div class="list-toolbar roster-filters" aria-label="ตัวกรองตารางเวร"><select id="roster-filter-member" aria-label="กรองสมาชิก"><option value="">สมาชิกทั้งหมด</option></select><input id="roster-filter-date" type="date" aria-label="กรองวันที่"><select id="roster-filter-shift" aria-label="กรองประเภทเวร"><option value="">ทุกประเภทเวร</option><option value="morning">เวรเช้า</option><option value="afternoon">เวรบ่าย</option><option value="continuous">เวรต่อเนื่อง</option><option value="holiday">เวร Holiday</option><option value="off">OFF</option></select><button class="text-button" id="clear-roster-filters" type="button">Clear Filter</button></div>
+                    <form class="workflow-form workflow-form--inline" id="roster-edit-form" novalidate>
+                        <div class="form-group"><label for="roster-member">สมาชิก</label><select id="roster-member" required></select></div>
+                        <div class="form-group"><label for="roster-date">วันที่</label><input id="roster-date" type="date" required></div>
+                        <div class="form-group"><label for="roster-shift">ประเภทเวร</label><select id="roster-shift" required><option value="morning">เวรเช้า</option><option value="afternoon">เวรบ่าย</option><option value="continuous">เวรต่อเนื่อง</option><option value="holiday">เวร Holiday</option><option value="off">OFF</option></select></div>
+                        <button class="primary-button" type="submit">บันทึกการแก้ไข</button>
+                    </form>
+                    <p class="form-status" id="roster-form-status" role="status" aria-live="polite" hidden></p>
+                    <div class="roster-table-wrap"><table class="data-table"><thead><tr><th>สมาชิก</th><th>วันที่</th><th>เวร</th><th>วิธีแก้ไข</th></tr></thead><tbody id="roster-table-body"></tbody></table></div>
+                    <section id="roster-history-panel" hidden><header class="history-section-header"><h3>ประวัติการเปลี่ยนแปลงตารางเวร</h3><div class="period-selector" aria-label="เลือกช่วงประวัติตารางเวร"><select id="history-month" data-history-month aria-label="Month"></select><input id="history-year" data-history-year type="number" min="1900" max="2100" step="1" inputmode="numeric" aria-label="Year"></div></header><div class="list-toolbar history-filters"><select id="history-member" aria-label="สมาชิก"><option value="">สมาชิกทั้งหมด</option></select><select id="history-type" aria-label="ประเภทการเปลี่ยน"><option value="">ทุกประเภท</option><option value="bulk-upload">Team Calendar Update</option><option value="individual-edit">แก้ไขรายบุคคล</option><option value="exchange">แลกเวร</option></select></div><div class="workflow-list" id="roster-history-list"></div></section>
+                </section>
+
+                <section class="workflow-panel" id="management-approvals-panel">
+                    <header class="section-heading-row"><div><h2>การอนุมัติ</h2><p>เฉพาะรายการที่ต้อง Assistant Manager ดำเนินการ</p></div></header>
+                    <div class="workflow-list approval-list" id="approval-list"></div>
+                    <dialog class="app-dialog approval-dialog" id="approval-dialog" aria-labelledby="approval-dialog-title">
+                        <div class="app-dialog__surface">
+                            <header class="app-dialog__header"><div><p class="eyebrow">Approval Details</p><h3 id="approval-dialog-title">รายละเอียดคำขอ</h3></div><button class="icon-button" id="close-approval-dialog" type="button" aria-label="ปิดรายละเอียด">×</button></header>
+                            <div class="app-dialog__content" id="approval-dialog-content"></div>
+                            <div class="form-group" id="approval-rejection-group"><label for="approval-rejection-reason">เหตุผลที่ไม่อนุมัติ (ไม่บังคับ)</label><textarea id="approval-rejection-reason" rows="3"></textarea></div>
+                            <footer class="app-dialog__actions" id="approval-dialog-actions"></footer>
+                        </div>
+                    </dialog>
+                </section>
+
+                <section class="workflow-panel" id="management-members-panel" hidden>
+                    <header class="section-heading-row"><div><h2>จัดการสมาชิก</h2><p>ค้นหา จัดการข้อมูล อีเมล สิทธิ์ และสถานะบัญชีสมาชิก</p></div><button class="primary-button" id="open-member-form" type="button">+ เพิ่มสมาชิก</button></header>
+                    <div class="list-toolbar"><input id="member-search" type="search" placeholder="ค้นหาชื่อสมาชิก"><div class="tabs compact-tabs" role="tablist"><button class="tab is-active" type="button" role="tab" aria-selected="true" data-member-filter="all">All</button><button class="tab" type="button" role="tab" aria-selected="false" data-member-filter="active">Active</button><button class="tab" type="button" role="tab" aria-selected="false" data-member-filter="inactive">Inactive</button></div></div>
+                    <form class="workflow-form" id="member-form" novalidate hidden>
+                        <input id="member-id" type="hidden"><div class="form-grid"><div class="form-group"><label for="member-full-name">Full name</label><input id="member-full-name" required></div><div class="form-group"><label for="member-nickname">Nickname</label><input id="member-nickname" required></div><div class="form-group"><label for="member-username">Username</label><input id="member-username" type="text" autocomplete="off" required></div><div class="form-group"><label for="member-email">Email</label><input id="member-email" type="email" autocomplete="email" required></div><div class="form-group"><label for="member-role">Role</label><select id="member-role"><option>Member</option><option>Assistant Manager</option></select></div><div class="form-group"><label for="member-status">Account status</label><select id="member-status"><option>Active</option><option>Inactive</option></select></div></div><p class="mock-workflow-note">เมื่อสร้างหรือเปิดใช้งานบัญชี ระบบจะเตรียม First-time Password Setup แบบ Mock โดยไม่มีการส่งอีเมลจริง</p><p class="form-status" id="member-form-status" hidden></p><div class="form-actions"><button class="primary-button" type="submit">บันทึกสมาชิก</button><button class="secondary-button" id="cancel-member-form" type="button">ยกเลิก</button></div>
+                    </form>
+                    <div class="member-list" id="member-list"></div>
+                    <dialog class="app-dialog member-details" id="member-details" aria-labelledby="member-details-title"><div class="app-dialog__surface member-details__surface"><header class="app-dialog__header"><h3 id="member-details-title">Member Details</h3><button class="icon-button" id="close-member-details" type="button" aria-label="ปิดรายละเอียดสมาชิก">×</button></header><div class="tabs member-detail-tabs" role="tablist"><button class="tab is-active" type="button" role="tab" aria-selected="true" data-member-detail-tab="profile">ข้อมูลสมาชิก</button><button class="tab" type="button" role="tab" aria-selected="false" data-member-detail-tab="roster">ตารางเวร</button><button class="tab" type="button" role="tab" aria-selected="false" data-member-detail-tab="leave">การลา</button><button class="tab" type="button" role="tab" aria-selected="false" data-member-detail-tab="exchange">แลกเวร</button><button class="tab" type="button" role="tab" aria-selected="false" data-member-detail-tab="hours">Hours</button></div><div class="list-toolbar member-detail-filters" id="member-detail-filters" hidden><input id="member-detail-start" type="date" aria-label="วันที่เริ่ม"><input id="member-detail-end" type="date" aria-label="วันที่สิ้นสุด"></div><div class="app-dialog__content" id="member-details-content"></div></div></dialog>
+                </section>
+
+                <section class="workflow-panel" id="management-settings-panel" hidden>
+                    <section class="settings-section import-section" id="roster-import-section" hidden><header class="section-heading-row"><div><h2>Import File</h2><p>เลือกประเภทข้อมูล ตรวจสอบ Preview และยืนยันก่อนอัปเดต Mock Data</p></div></header><div class="tabs compact-tabs import-tabs" role="tablist" aria-label="Import type"><button class="tab is-active" id="import-roster-tab" type="button" role="tab" aria-selected="true" aria-controls="import-roster-panel" data-import-tab="roster">Import Roster</button><button class="tab" id="import-holiday-tab" type="button" role="tab" aria-selected="false" aria-controls="import-holiday-panel" data-import-tab="holiday">Import Holiday</button></div><section id="import-roster-panel" role="tabpanel" aria-labelledby="import-roster-tab"><h3>Import Roster</h3><p class="section-description">Replace เฉพาะช่วงวันที่ที่เลือก พร้อม Validation ก่อน Team Calendar Update</p><div class="form-grid"><div class="form-group"><label for="roster-upload-start">วันที่เริ่มช่วงแทนที่</label><input id="roster-upload-start" type="date"></div><div class="form-group"><label for="roster-upload-end">วันที่สิ้นสุดช่วงแทนที่</label><input id="roster-upload-end" type="date"></div><div class="form-group form-group--full"><label for="roster-upload-file">ไฟล์ Excel</label><input id="roster-upload-file" type="file" accept=".xlsx,.xls"></div></div><div class="excel-preview" id="excel-preview" hidden></div></section><section id="import-holiday-panel" role="tabpanel" aria-labelledby="import-holiday-tab" hidden><h3>Import Holiday</h3><p class="section-description">Mock preview สำหรับ Company Holidays; ไม่แก้ไข roster assignment เดิม</p><div class="form-group"><label for="holiday-upload-file">ไฟล์ Holiday</label><input id="holiday-upload-file" type="file" accept=".xlsx,.xls,.csv"></div><p class="form-status" id="holiday-import-status" role="status" aria-live="polite" hidden></p><div class="excel-preview" id="holiday-import-preview" hidden></div></section></section>
+                    <section class="settings-section" id="holiday-settings-section"><header class="section-heading-row"><div><h2>จัดการ Holiday</h2><p>เพิ่ม แก้ไข และลบ Holiday หลายวัน พร้อมตรวจสอบวันทับซ้อน</p></div></header><form class="workflow-form workflow-form--inline" id="holiday-form" novalidate><input id="holiday-id" type="hidden"><div class="form-group"><label for="holiday-name">ชื่อ Holiday</label><input id="holiday-name" required></div><div class="form-group"><label for="holiday-start">วันที่เริ่ม</label><input id="holiday-start" type="date" required></div><div class="form-group"><label for="holiday-end">วันที่สิ้นสุด</label><input id="holiday-end" type="date" required></div><button class="primary-button" type="submit">บันทึก Holiday</button></form><p class="form-status" id="holiday-form-status" hidden></p><div class="workflow-list" id="holiday-list"></div></section>
                 </section>
             </article>
         </section>
@@ -409,7 +579,11 @@
                         </div>
                         <div>
                             <dt>Username</dt>
-                            <dd id="profile-username">narin.c</dd>
+                            <dd id="profile-username">manager</dd>
+                        </div>
+                        <div>
+                            <dt>Email</dt>
+                            <dd id="profile-email">manager@dmtime.local</dd>
                         </div>
                         <div>
                             <dt>Role</dt>
@@ -435,11 +609,11 @@
                         </div>
                         <div class="form-group">
                             <label for="new-password">New Password</label>
-                            <input id="new-password" name="newPassword" type="password" autocomplete="new-password" required>
+                            <input id="new-password" name="newPassword" type="password" minlength="8" autocomplete="new-password" required>
                         </div>
                         <div class="form-group">
                             <label for="confirm-new-password">Confirm New Password</label>
-                            <input id="confirm-new-password" name="confirmNewPassword" type="password" autocomplete="new-password" required>
+                            <input id="confirm-new-password" name="confirmNewPassword" type="password" minlength="8" autocomplete="new-password" required>
                         </div>
                         <p class="form-status" id="password-form-status" role="status" aria-live="polite" hidden></p>
                         <div class="form-actions">
@@ -470,16 +644,5 @@
             </article>
         </section>
     </main>
-
-    <dialog class="confirmation-dialog" id="logout-dialog" aria-labelledby="logout-dialog-title">
-        <form method="dialog">
-            <h2 id="logout-dialog-title">Log Out</h2>
-            <p>Are you sure you want to log out?</p>
-            <div class="dialog-actions">
-                <button class="secondary-button" value="cancel">Cancel</button>
-                <button class="danger-button" id="confirm-logout" value="logout">Log Out</button>
-            </div>
-        </form>
-    </dialog>
 </body>
 </html>

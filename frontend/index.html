@@ -14,73 +14,64 @@
             <header class="login-card__header">
                 <div class="brand" aria-label="DM Time">
                     <span class="brand__icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" focusable="false">
-                            <circle cx="12" cy="12" r="8.75"></circle>
-                            <path d="M12 7.75v4.65l3.1 1.8"></path>
-                        </svg>
+                        <svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8.75"></circle><path d="M12 7.75v4.65l3.1 1.8"></path></svg>
                     </span>
                     <span class="brand__name">DM Time</span>
                 </div>
-
-                <h1 id="login-heading">Sign in to DM Time</h1>
             </header>
 
-            <form class="login-form" id="login-form" novalidate>
-                <div class="form-message" id="form-message" role="status" aria-live="polite" hidden></div>
-
-                <div class="form-group">
-                    <label class="form-label" for="username">Username</label>
-                    <input
-                        class="form-input"
-                        id="username"
-                        name="username"
-                        type="text"
-                        placeholder="Enter your username"
-                        autocomplete="username"
-                        autocapitalize="none"
-                        spellcheck="false"
-                        aria-invalid="false"
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label" for="password">Password</label>
-                    <div class="password-field">
-                        <input
-                            class="form-input form-input--password"
-                            id="password"
-                            name="password"
-                            type="password"
-                            placeholder="Enter your password"
-                            autocomplete="current-password"
-                            aria-invalid="false"
-                            required
-                        >
-                        <button
-                            class="password-toggle"
-                            id="password-toggle"
-                            type="button"
-                            aria-label="แสดงรหัสผ่าน"
-                            aria-controls="password"
-                            aria-pressed="false"
-                        >
-                            <svg data-password-icon="show" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                <path d="M2.75 12s3.25-5.25 9.25-5.25S21.25 12 21.25 12 18 17.25 12 17.25 2.75 12 2.75 12Z"></path>
-                                <circle cx="12" cy="12" r="2.5"></circle>
-                            </svg>
-                            <svg data-password-icon="hide" viewBox="0 0 24 24" aria-hidden="true" focusable="false" hidden>
-                                <path d="M3 3l18 18"></path>
-                                <path d="M10.6 6.9c.46-.1.93-.15 1.4-.15 6 0 9.25 5.25 9.25 5.25a16.1 16.1 0 0 1-2.15 2.75"></path>
-                                <path d="M6.2 6.2C3.95 7.7 2.75 12 2.75 12S6 17.25 12 17.25c1.2 0 2.28-.21 3.24-.55"></path>
-                                <path d="M9.85 9.85a3 3 0 0 0 4.3 4.3"></path>
-                            </svg>
-                        </button>
+            <section id="login-panel">
+                <h1 id="login-heading">Sign in to DM Time</h1>
+                <form class="login-form" id="login-form" novalidate>
+                    <div class="form-message" id="form-message" role="status" aria-live="polite" hidden></div>
+                    <div class="form-group">
+                        <label class="form-label" for="username">Username</label>
+                        <input class="form-input" id="username" name="username" type="text" placeholder="Enter your username" autocomplete="username" autocapitalize="none" spellcheck="false" aria-invalid="false" required>
                     </div>
-                </div>
+                    <div class="form-group">
+                        <label class="form-label" for="password">Password</label>
+                        <div class="password-field">
+                            <input class="form-input form-input--password" id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" aria-invalid="false" required>
+                            <button class="password-toggle" id="password-toggle" type="button" aria-label="แสดงรหัสผ่าน" aria-controls="password" aria-pressed="false">
+                                <svg data-password-icon="show" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.75 12s3.25-5.25 9.25-5.25S21.25 12 21.25 12 18 17.25 12 17.25 2.75 12 2.75 12Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
+                                <svg data-password-icon="hide" viewBox="0 0 24 24" aria-hidden="true" focusable="false" hidden><path d="M3 3l18 18"></path><path d="M10.6 6.9c.46-.1.93-.15 1.4-.15 6 0 9.25 5.25 9.25 5.25a16.1 16.1 0 0 1-2.15 2.75"></path><path d="M6.2 6.2C3.95 7.7 2.75 12 2.75 12S6 17.25 12 17.25c1.2 0 2.28-.21 3.24-.55"></path><path d="M9.85 9.85a3 3 0 0 0 4.3 4.3"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <label class="remember-option" for="remember-me"><input id="remember-me" type="checkbox"><span>Remember Me</span></label>
+                    <button class="sign-in-button" type="submit">Sign In</button>
+                    <div class="login-links" aria-label="Password help">
+                        <button class="link-button" id="forgot-password-button" type="button">Forgot Password?</button>
+                        <button class="link-button" id="first-time-setup-button" type="button">ตั้งรหัสผ่านครั้งแรก</button>
+                    </div>
+                </form>
+            </section>
 
-                <button class="sign-in-button" type="submit">Sign In</button>
-            </form>
+            <section class="auth-panel" id="recovery-panel" aria-labelledby="recovery-heading" hidden>
+                <h1 id="recovery-heading">Forgot Password</h1>
+                <p class="auth-instructions" id="recovery-instructions"></p>
+                <form class="login-form" id="recovery-form" novalidate>
+                    <div class="form-message" id="recovery-message" role="status" aria-live="polite" hidden></div>
+                    <div class="form-group"><label class="form-label" for="recovery-email">Registered email</label><input class="form-input" id="recovery-email" type="email" autocomplete="email" aria-invalid="false" required></div>
+                    <p class="mock-mode-note">Mock Mode: ระบบจะไม่ส่งอีเมลจริง และไม่เก็บรหัสผ่านแบบข้อความ</p>
+                    <button class="sign-in-button" type="submit">ดำเนินการต่อ</button>
+                    <button class="secondary-login-button" id="recovery-back" type="button">กลับหน้า Login</button>
+                </form>
+            </section>
+
+            <section class="auth-panel" id="password-setup-panel" aria-labelledby="password-setup-heading" hidden>
+                <h1 id="password-setup-heading">ตั้งรหัสผ่าน</h1>
+                <p class="auth-instructions">กำหนดรหัสผ่านอย่างน้อย 8 ตัวอักษรสำหรับ Mock Account นี้</p>
+                <form class="login-form" id="password-setup-form" novalidate>
+                    <input id="password-setup-token" type="hidden">
+                    <div class="form-message" id="password-setup-message" role="status" aria-live="polite" hidden></div>
+                    <div class="form-group"><label class="form-label" for="setup-password">New password</label><input class="form-input" id="setup-password" type="password" minlength="8" autocomplete="new-password" required></div>
+                    <div class="form-group"><label class="form-label" for="setup-confirm-password">Confirm password</label><input class="form-input" id="setup-confirm-password" type="password" minlength="8" autocomplete="new-password" required></div>
+                    <p class="mock-mode-note">Mock Mode: เก็บเฉพาะ SHA-256 hash ใน Browser และยังไม่มี Email Service</p>
+                    <button class="sign-in-button" type="submit">บันทึกรหัสผ่าน</button>
+                    <button class="secondary-login-button" id="password-setup-back" type="button">ยกเลิก</button>
+                </form>
+            </section>
         </section>
     </main>
 </body>
